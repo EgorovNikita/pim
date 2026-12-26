@@ -246,6 +246,20 @@ class Transfer(unittest.TestCase):
         self.assertEqual(reader.replay(doc, query, dict(reviewed=True, hidden=[])),
                          reader.empty("unknown"))
 
+    def test_reject_hard_link_until_only_one_name_remains(self):
+        compat.export(self.history, self.path)
+        alias = self.path.with_name("alias.json")
+        alias.hardlink_to(self.path)
+        try:
+            self.assertEqual(self.path.stat().st_nlink, 2)
+            for path in (self.path, alias):
+                with self.subTest(path=path.name), self.assertRaisesRegex(ValueError, "^invalid$"):
+                    compat.receive(path)
+        finally:
+            alias.unlink()
+        self.assertEqual(self.path.stat().st_nlink, 1)
+        self.assertEqual(line(compat.receive(self.path)), line(self.history))
+
     def test_stage_and_publication_failures(self):
         with patch.object(exchange, "write", lambda path, obj: path.write_bytes(b"{}")):
             with self.assertRaises(ValueError):

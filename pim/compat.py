@@ -3,6 +3,7 @@
 from collections import defaultdict
 from hashlib import sha256
 from pathlib import Path
+from stat import S_ISREG
 
 from . import core, exchange
 from ._dependency import check_facts, check_history, check_query, name, shape
@@ -65,7 +66,9 @@ def export(history, path: Path):
 def receive(path: Path):
     """Accept only the closed native mapping and a validated, intact W."""
     try:
-        require(isinstance(path, Path) and not path.is_symlink() and path.is_file())
+        require(isinstance(path, Path))
+        info = path.lstat()
+        require(S_ISREG(info.st_mode) and info.st_nlink == 1)
         doc = loads(path.read_bytes())
         shape(doc, core.HEADER.keys() | {"records", "extensions"})
         require(doc["records"] == [])

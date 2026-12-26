@@ -85,10 +85,11 @@ A temporary exception covers layout. Its withdrawal takes effect at tick
 
 With the dependencies above installed, run this from a checkout. To install
 the package for use elsewhere, run `python -m pip install .` first.
-Choose an unused filename on a local filesystem with hard links.
+Use a trusted, stable parent directory with hard link support. The example
+writes a new file one level above the checkout. Choose an unused name.
 
 ```sh
-python -c "from pathlib import Path; from pim import compat; compat.export(compat.loads(Path('examples/press.json').read_bytes()), Path('press.core.json'))"
+python -c "from pathlib import Path; from pim import compat; compat.export(compat.loads(Path('examples/press.json').read_bytes()), Path('../press.core.json'))"
 ```
 
 In a new Python process, read the file once and apply the local policy
@@ -98,7 +99,7 @@ afresh for each request.
 from pathlib import Path
 from pim import compat
 
-history = compat.receive(Path("press.core.json"))
+history = compat.receive(Path("../press.core.json"))
 for tick, hidden in [(13, []), (14, []), (14, ["ticket-9"]), (14, [])]:
     query = dict(qid="print", root="press", project="folio", as_of=12,
                  known_at=tick, local=dict(reviewed=True, hidden=hidden))

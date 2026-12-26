@@ -101,10 +101,14 @@ and array positions. Object member order and whitespace are immaterial.
 Never convert ticks to calendar dates. No query, policy, output or extra
 metadata travels in W or in the envelope.
 
-Use a stable local parent with hard links and a fresh regular file. Check
-the profile before export. Use Core validation, staged readback and
-no-overwrite publication. On receipt reject links and non-regular files,
-validate the exact envelope, Core, profile and digest, then return W.
+Use a trusted, stable local parent directory on a filesystem that supports
+hard links and reports link counts. Keep paths and contents stable during
+each operation. Concurrent replacements are outside this contract.
+Check the profile before export. Use Core validation, staged readback and
+no-overwrite publication to a new file. After publication and staging
+cleanup, the destination must be its only name. On receipt reject symbolic
+links, non-regular files and files with a link count other than one.
+Validate the exact envelope, Core, profile and digest, then return W.
 Every successful round trip must reproduce W with typed tree equality.
 Other readers may preserve the opaque extension. Decision Memory sees
 zero records and cannot infer a dependency answer. Select this reader
