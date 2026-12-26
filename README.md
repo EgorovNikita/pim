@@ -1,79 +1,95 @@
 # Personal Intelligence Memory
 
-PIM Core 0.1 and Decision Memory Profile 0.1 · working draft
+**Replay what a team decided, when it became known, and which observation supports it.**
 
-What did the team decide, what was known at the time, and was that exact
-revision checked in staging? PIM answers these questions offline from a
-complete history and a receiving application's local access decision.
+PIM is a working specification and a local Python reference implementation for exchanging decision histories. The receiver can answer a question about a past date using the knowledge available at a second date, with the permissions in force when the question is asked.
 
-## Quick start
+[Run the demo](#run-the-demo) · [Core and Decision Memory 0.1](docs/SPEC.md) · [JSON Schema](pim/schema.json) · [Verification](docs/VERIFICATION.md) · [Cite PIM](CITATION.cff)
 
-From a clean checkout with Python 3.12, use a local virtual environment.
-On Windows PowerShell run the following.
+## One decision, two clocks
 
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --only-binary=:all: --require-hashes -r requirements.txt -r conformance/solver.txt
+In the synthetic [Atlas project](examples/atlas.json), a team changes its search engine on October 10 and records the change on October 12. Ask which decision applied on October 11.
+
+- With knowledge through **October 11**, the answer is the previous decision, `D1`.
+- With knowledge through **October 16**, the answer is the replacement, `D2`.
+- Now ask about October 15 with knowledge through October 16. Staging has an observation supporting `D2`. Production remains unverified. If staging observation `O2` is hidden, staging also becomes unverified. An older observation cannot fill that gap.
+
+Keeping the effective date, registration date, superseded decision and source references makes these answers auditable. [Beacon](examples/beacon.json) illustrates a Boolean decision with a separate reason.
+
+## Run the demo
+
+Use CPython 3.12 from a clean checkout. The following commands use a POSIX shell. On Windows PowerShell, create the environment with `py -3.12 -m venv .venv` and activate it with `.\.venv\Scripts\Activate.ps1`. Install dependencies once, then run offline.
+
+```sh
+git clone https://github.com/EgorovNikita/pim.git
+cd pim
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install --only-binary=:all: --require-hashes -r requirements.txt
 python -m pim demo
 ```
 
-On Linux use `python3.12 -m venv .venv` and `. .venv/bin/activate` before the
-same pip and Python commands. Only installation needs the network. The
-Portable Memory SDK is loaded only on its adapter path and in its tests.
-Omit the second lock for ordinary product use. For full verification on
-Windows AMD64 or Linux x86-64 install both locks and
-[Lean 4.24.0 with Std](docs/HEAD.md#reproduce-the-check), then run
-`python verify.py`. This checks the general head-selection theorem,
-regenerates and compares the Python kernel, exercises both public paths
-and runs the historical gates and solver checks. It compares the full
-[replay model](docs/REPLAY.md) with the reader and executes
-[the finite projection check](docs/VERIFICATION.md#finite-projections)
-directly in Lean. The worked example shows how a missing registration
-date changes which questions a representation can answer.
-
-Read the [five contracts](docs/SPEC.md) and [verification map](docs/VERIFICATION.md)
-for the formal scope, executable checks and limits of each claim.
-
-### Atlas
-
-The demo exports a search-engine history once and opens the directory in a
-second process. The team changed its decision on October 10 and logged it on
-October 12. The two October 11 queries therefore have different answers.
-
-| Effective date | Known through | Environment | Decision | Implementation |
-|---|---|---|---|---|
-| Oct 11 | Oct 11 | staging | D1 | unverified |
-| Oct 11 | Oct 16 | staging | D2 | unverified |
-| Oct 13 | Oct 16 | staging | D2 | mismatch |
-| Oct 15 | Oct 16 | staging | D2 | observed |
-| Oct 15 | Oct 16 | production | D2 | unverified |
-| Oct 15 | Oct 16 | staging, O2 denied | D2 | unverified |
-
-These synthetic 2026 queries use noon UTC. The final row cannot fall back
-to O1. Atlas contains readable prose only. See [Beacon](examples/beacon.json)
-for a Boolean decision with a separately recorded reason.
-
-### Individual commands
-
-Use new output names. For another route replace both occurrences of
-`omp` with `json` (file) or `portable` (directory).
+The demo transfers one history, opens it in a second process and prints six outcomes. To inspect the sources for a single answer, use the bundled [question](examples/query.json) and [local policy](examples/policy.json).
 
 ```sh
 python -m pim validate examples/atlas.json
+python -m pim replay examples/atlas.json examples/query.json examples/policy.json
+```
+
+Look for `status` equal to `confirmed`, `implementation` equal to `observed` and the evidence source `probe@2#L1`. The decision and its implementation have separate fields. Display both in an application.
+
+## Integrate a reader
+
+Export a complete synthetic history to a new directory.
+
+```sh
 python -m pim export omp examples/atlas.json atlas.omp
+```
+
+In the receiving process, open the artifact and replay the same query. The policy stays local.
+
+```python
+from pathlib import Path
+from pim.exchange import read, receive
+from pim.reader import replay
+
+history = receive("omp", Path("atlas.omp"))
+query = read(Path("examples/query.json"))
+policy = read(Path("examples/policy.json"))
+answer = replay(history, query, policy)
+print(answer["implementation"], answer["evidence_source"])
+```
+
+This prints `observed probe@2#L1`. To persist the imported history as JSON, use a new filename on a filesystem that permits hard links. The JSON writer uses a hard link to avoid overwriting an existing file. In restricted environments, the in-memory route above works without that step.
+
+```sh
 python -m pim import omp atlas.omp accepted.json
 python -m pim replay accepted.json examples/query.json examples/policy.json
 ```
 
-Replay emits a structured response even for a domain refusal. Validation
-and transfer fail with a nonzero exit. The caller must authorize the query,
-review the local history and supply current source denials by full ref.
-The example policy is only for synthetic data. Keep it outside the transfer.
-A successful import confers no permissions. Whole-history files contain
-all scopes in plaintext. Share only with a recipient allowed to hold them.
+For the other carriers, replace both occurrences of `omp` with `json` (file) or `portable` (directory) and use fresh paths. Check the [exchange rules](docs/EXCHANGE.md) for what each route preserves.
 
-- [Normative rules and regression index](docs/SPEC.md)
-- [JSON Schema 2020-12](pim/schema.json)
-- [Mapping, historical pins and limitations](docs/EXCHANGE.md)
-- [Verification and measurements](docs/VERIFICATION.md)
+1. Validate the incoming history against the [specification](docs/SPEC.md) and authorize the request in your application.
+2. Supply local review status and hidden source references on **every** read. Keep permissions separate from the history.
+3. Inspect the structured response, including refusal states, sources and ordered trace. A successful process exit alone cannot establish that a decision was confirmed.
+
+**Trust boundary.** Whole-history exports contain all scopes in plaintext. Send them only to a receiver authorized to hold the complete history. The demo policy is synthetic. PIM does not authenticate callers or operate a permission service.
+
+## Evaluate the specification
+
+The [public conformance cases](tests/gates/README.md) exercise 20 Atlas and 36 Beacon replies in a shuffled run. The [verification map](docs/VERIFICATION.md) separates the checks on transferred histories, exact answers and finite projections. The [head-selection theorem](docs/HEAD.md) and [replay model](docs/REPLAY.md) state their assumptions. The Python reader is compared with the model on exercised inputs.
+
+For full verification on Windows AMD64 or Linux x86-64, install [Lean 4.24.0 with Std](docs/HEAD.md#reproduce-the-check), then run these commands from the repository root.
+
+```sh
+python -m pip install --only-binary=:all: --require-hashes -r requirements.txt -r conformance/solver.txt
+python verify.py
+```
+
+For experiments on how much information a reader needs, see [Knowledge Transfer Benchmark](https://github.com/EgorovNikita/ktb). For research on when an agent should notify another participant, see [Agent Communication Benchmark](https://github.com/EgorovNikita/acb).
+
+## Author, citation and license
+
+Created by [Nikita Egorov](https://github.com/EgorovNikita). If you use PIM in research, cite **Nikita Egorov, *Personal Intelligence Memory*** and include the commit you studied and the profile version. The [citation file](CITATION.cff) provides machine-readable metadata.
+
+Copyright 2026 Nikita Egorov. Original project materials are licensed under [Apache-2.0](LICENSE). Third-party materials and dependencies retain their respective licenses and notices.
