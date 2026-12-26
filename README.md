@@ -85,6 +85,12 @@ A temporary exception covers layout. Its withdrawal takes effect at tick
 
 With the dependencies above installed, run this from a checkout. To install
 the package for use elsewhere, run `python -m pip install .` first.
+The installed package includes the Core schema and the compatibility
+reader. Supply your own history to `pim.compat` outside the checkout.
+Run `python -m pim demo` from the repository root because it opens
+files in `examples/`. The offline sufficiency experiment and Lean
+verification also need a source checkout with its `proof/` directory.
+
 Use a trusted, stable parent directory with hard link support. The example
 writes a new file one level above the checkout. Choose an unused name.
 
