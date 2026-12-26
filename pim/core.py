@@ -7,6 +7,8 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
+from . import _head
+
 SCHEMA = json.loads(Path(__file__).with_name("schema.json").read_bytes())
 ROOT = Draft202012Validator(SCHEMA)
 SHAPES = {k: ROOT.evolve(schema=v) for k, v in SCHEMA["$defs"].items()}
@@ -149,13 +151,11 @@ def graph(rows, *, partial=False):
 
 
 def head(decisions):
-    if not decisions:
-        return None
-    refs = {r["ref"] for r in decisions}
-    parents = {r["supersedes"] for r in decisions if "supersedes" in r}
-    # Cycles were excluded by graph. One leaf and no gap imply a single chain.
-    require(parents <= refs and len(refs - parents) == 1, "conflict")
-    return next(iter(refs - parents))
+    """Select among distinct decisions after graph has excluded cycles."""
+    predecessor = {r["ref"]: r.get("supersedes") for r in decisions}
+    ok, ref = _head.decide(predecessor)
+    require(ok, "conflict")
+    return ref
 
 
 def applies(record, environment):

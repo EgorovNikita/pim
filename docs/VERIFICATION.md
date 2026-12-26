@@ -1,12 +1,19 @@
 # Verification
 
-Run `python verify.py` from the repository root after installing the lock.
+Run `python verify.py` from the repository root after installing both
+Python locks and [the pinned Lean release](HEAD.md#reproduce-the-check).
 The gate digests are literal constants in that driver. The independent
 synthetic inputs, fixed expected projections and checker live in
 [tests/gates](../tests/gates/README.md). Never update expectations from
 reader output. Check a proposed correction separately with a counterexample.
 
-The driver first checks the six collision pairs and the checker's own
+**HEAD PROOF.** Before running the historical tests the driver checks
+[the path theorem and generated module](HEAD.md) for D2 and R1.4.
+The proof covers every finite folded acyclic selection, including gaps
+and empty selections. Separate runtime checks exercise both callers,
+cycle rejection and an independent path oracle on 70,831 acyclic cases.
+
+The original gate checks the six collision pairs and the checker's own
 negative controls. It then requires all 20 Atlas and 36 Beacon replies
 in a single shuffled run (seed 20261226). Each route has **two** separate
 denominators of 15. The checker compares replies. The bridge independently

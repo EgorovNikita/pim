@@ -22,6 +22,8 @@ if __name__ == "__main__":
     for name, digest in DIGESTS.items():
         if sha256((gates / name).read_bytes()).hexdigest() != digest:
             sys.exit("Protected file changed: " + name)
+    run("-I", "-B", "proof/check.py")
+    run("-I", "-B", "proof/runtime.py")
     check = gates / "check.py"
     bridge = ["--", sys.executable, "-m", "tests.pim_gate"]
     run(check, "selftest")
