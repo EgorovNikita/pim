@@ -14,7 +14,7 @@ On Windows PowerShell run the following.
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install --only-binary=:all: --require-hashes -r requirements.txt
+python -m pip install --only-binary=:all: --require-hashes -r requirements.txt -r conformance/solver.txt
 python -m pim demo
 python verify.py
 ```
@@ -22,6 +22,11 @@ python verify.py
 On Linux use `python3.12 -m venv .venv` and `. .venv/bin/activate` before the
 same pip and Python commands. Only installation needs the network. The
 Portable Memory SDK is loaded only on its adapter path and in its tests.
+Omit the second lock for ordinary product use. Full verification requires
+the development solver on Windows AMD64 or Linux x86-64.
+
+Read the [five contracts](docs/SPEC.md) and [verification map](docs/VERIFICATION.md)
+for the formal scope, executable checks and limits of each claim.
 
 ### Atlas
 

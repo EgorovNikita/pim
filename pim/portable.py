@@ -1,5 +1,7 @@
 """Portable Memory 1.2 full episode bundles. SDK imports stay here."""
 
+from datetime import datetime, timedelta
+
 import portable_memory as pm
 
 from .core import HEADER, dumps, loads, require, timestamp, validate
@@ -11,18 +13,35 @@ EXTRA = (
 )
 
 
+class _WireTime(datetime):
+    """Keep the SDK's UTC conversions but avoid platform-dependent %Y."""
+
+    def strftime(self, fmt):
+        if fmt == "%Y-%m-%dT%H:%M:%SZ":
+            return _utc_text(self)
+        return super().strftime(fmt)
+
+
+def _utc_text(value):
+    # The SDK normalizes both parsed and serialized datetimes to UTC.
+    require(value.utcoffset() == timedelta(0))
+    require(value.microsecond == 0)
+    return value.isoformat(timespec="seconds").removesuffix("+00:00") + "Z"
+
+
 def episode(r, index, h):
+    # Both original input and reconstruction pass Core validation first.
     ext = dict(version="0.1", position=index, has_body="body" in r, **fields(r, EXTRA))
     if index == 0:
         ext["history"] = fields(h, "extensions imported_at")
     if "end_derived_from" in r:
         ext["derived"] = dict(at=r["until"], successor=r["end_derived_from"])
-    recorded = timestamp(r["recorded_at"])
+    recorded = _WireTime.fromisoformat(r["recorded_at"])
     e = pm.PortableEpisode(
         id=r["ref"],
-        event_time=timestamp(r["effective_at"]),
+        event_time=_WireTime.fromisoformat(r["effective_at"]),
         mention_time=recorded,
-        ingestion_time=timestamp(h.get("imported_at", r["recorded_at"])),
+        ingestion_time=_WireTime.fromisoformat(h.get("imported_at", r["recorded_at"])),
         source_type="pim",
         source_id=r["source"],
         actors=[r["actor"]],
@@ -38,7 +57,7 @@ def episode(r, index, h):
         access_count=0,
         pinned=False,
         vault_refs=[],
-        expiration_date=timestamp(r["until"])
+        expiration_date=_WireTime.fromisoformat(r["until"])
         if "until" in r and "derived" not in ext
         else None,
     )
@@ -61,8 +80,8 @@ def extract(e, ext):
         topic=e.summary,
         actor=e.actors[0],
         source=e.source_id,
-        effective_at=pm.format_timestamp(e.event_time),
-        recorded_at=pm.format_timestamp(e.mention_time),
+        effective_at=_utc_text(e.event_time),
+        recorded_at=_utc_text(e.mention_time),
     )
     if ext["has_body"]:
         r["body"] = e.details
@@ -71,7 +90,7 @@ def extract(e, ext):
             until=ext["derived"]["at"], end_derived_from=ext["derived"]["successor"]
         )
     elif e.expiration_date is not None:
-        r["until"] = pm.format_timestamp(e.expiration_date)
+        r["until"] = _utc_text(e.expiration_date)
     return r
 
 
@@ -85,6 +104,11 @@ def decode(root):
     raw = (root / STREAM).read_bytes()
     require(raw.endswith(b"\n"))
     rows = [loads(line) for line in raw[:-1].split(b"\n")]
+    for row in rows:
+        for field in ("eventTime", "mentionTime", "ingestionTime"):
+            timestamp(row[field])
+        if "expirationDate" in row:
+            timestamp(row["expirationDate"])
     require(dumps(m["counts"]) == dumps({"episode": len(rows)}))
     require(len({row["id"] for row in rows}) == len(rows))
     caps = [

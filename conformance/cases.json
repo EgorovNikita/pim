@@ -1,0 +1,226 @@
+[
+  {
+    "id": "B13",
+    "name": "Explicit end at the cutoff",
+    "input": {
+      "fixture": "decision-view",
+      "packet": {
+        "version": "0.1",
+        "selection": "history",
+        "requires": [],
+        "tombstones": [],
+        "records": [
+          {
+            "ref": "west/switch/1",
+            "scope": [
+              "space:lab",
+              "project:beacon"
+            ],
+            "topic": "feature.enabled",
+            "kind": "decision",
+            "actor": "owner",
+            "source": "memo@1",
+            "effective_at": "2026-03-01T00:00:00Z",
+            "recorded_at": "2026-03-01T00:00:00Z",
+            "qualifiers": {},
+            "value": true,
+            "reason": "The pilot met the latency goal.",
+            "until": "2026-03-12T00:00:00Z"
+          },
+          {
+            "ref": "west/switch/2",
+            "scope": [
+              "space:lab",
+              "project:beacon"
+            ],
+            "topic": "feature.enabled",
+            "kind": "decision",
+            "actor": "owner",
+            "source": "memo@2",
+            "effective_at": "2026-03-12T00:00:00Z",
+            "recorded_at": "2026-03-14T00:00:00Z",
+            "qualifiers": {},
+            "value": false,
+            "reason": "The error budget is exhausted.",
+            "supersedes": "west/switch/1"
+          }
+        ]
+      },
+      "local": {
+        "reviewed": true,
+        "hidden": []
+      },
+      "query": {
+        "origin": "west",
+        "scope": [
+          "space:lab",
+          "project:beacon"
+        ],
+        "topic": "feature.enabled",
+        "environment": "staging",
+        "as_of": "2026-03-12T00:00:00Z",
+        "known_at": "2026-03-13T00:00:00Z"
+      }
+    },
+    "expected": {
+      "status": "unknown",
+      "decision": null,
+      "implementation": "unverified",
+      "evidence": null,
+      "value": null,
+      "reason": null,
+      "decision_source": null,
+      "evidence_source": null
+    }
+  },
+  {
+    "id": "B14",
+    "name": "End derived from a still-unknown replacement",
+    "input": {
+      "fixture": "decision-view",
+      "packet": {
+        "version": "0.1",
+        "selection": "history",
+        "requires": [],
+        "tombstones": [],
+        "records": [
+          {
+            "ref": "west/switch/1",
+            "scope": [
+              "space:lab",
+              "project:beacon"
+            ],
+            "topic": "feature.enabled",
+            "kind": "decision",
+            "actor": "owner",
+            "source": "memo@1",
+            "effective_at": "2026-03-01T00:00:00Z",
+            "recorded_at": "2026-03-01T00:00:00Z",
+            "qualifiers": {},
+            "value": true,
+            "reason": "The pilot met the latency goal.",
+            "until": "2026-03-12T00:00:00Z",
+            "end_derived_from": "west/switch/2"
+          },
+          {
+            "ref": "west/switch/2",
+            "scope": [
+              "space:lab",
+              "project:beacon"
+            ],
+            "topic": "feature.enabled",
+            "kind": "decision",
+            "actor": "owner",
+            "source": "memo@2",
+            "effective_at": "2026-03-12T00:00:00Z",
+            "recorded_at": "2026-03-14T00:00:00Z",
+            "qualifiers": {},
+            "value": false,
+            "reason": "The error budget is exhausted.",
+            "supersedes": "west/switch/1"
+          }
+        ]
+      },
+      "local": {
+        "reviewed": true,
+        "hidden": []
+      },
+      "query": {
+        "origin": "west",
+        "scope": [
+          "space:lab",
+          "project:beacon"
+        ],
+        "topic": "feature.enabled",
+        "environment": "staging",
+        "as_of": "2026-03-12T00:00:00Z",
+        "known_at": "2026-03-13T00:00:00Z"
+      }
+    },
+    "expected": {
+      "status": "confirmed",
+      "decision": "west/switch/1",
+      "implementation": "unverified",
+      "evidence": null,
+      "value": true,
+      "reason": "The pilot met the latency goal.",
+      "decision_source": "memo@1",
+      "evidence_source": null
+    }
+  },
+  {
+    "id": "B15",
+    "name": "The replacement is now known",
+    "input": {
+      "fixture": "decision-view",
+      "packet": {
+        "version": "0.1",
+        "selection": "history",
+        "requires": [],
+        "tombstones": [],
+        "records": [
+          {
+            "ref": "west/switch/1",
+            "scope": [
+              "space:lab",
+              "project:beacon"
+            ],
+            "topic": "feature.enabled",
+            "kind": "decision",
+            "actor": "owner",
+            "source": "memo@1",
+            "effective_at": "2026-03-01T00:00:00Z",
+            "recorded_at": "2026-03-01T00:00:00Z",
+            "qualifiers": {},
+            "value": true,
+            "reason": "The pilot met the latency goal.",
+            "until": "2026-03-12T00:00:00Z",
+            "end_derived_from": "west/switch/2"
+          },
+          {
+            "ref": "west/switch/2",
+            "scope": [
+              "space:lab",
+              "project:beacon"
+            ],
+            "topic": "feature.enabled",
+            "kind": "decision",
+            "actor": "owner",
+            "source": "memo@2",
+            "effective_at": "2026-03-12T00:00:00Z",
+            "recorded_at": "2026-03-14T00:00:00Z",
+            "qualifiers": {},
+            "value": false,
+            "reason": "The error budget is exhausted.",
+            "supersedes": "west/switch/1"
+          }
+        ]
+      },
+      "local": {
+        "reviewed": true,
+        "hidden": []
+      },
+      "query": {
+        "origin": "west",
+        "scope": [
+          "space:lab",
+          "project:beacon"
+        ],
+        "topic": "feature.enabled",
+        "environment": "staging",
+        "as_of": "2026-03-12T00:00:00Z",
+        "known_at": "2026-03-14T00:00:00Z"
+      }
+    },
+    "expected": {
+      "status": "confirmed",
+      "decision": "west/switch/2",
+      "implementation": "unverified",
+      "evidence": null,
+      "value": false,
+      "reason": "The error budget is exhausted.",
+      "decision_source": "memo@2",
+      "evidence_source": null
+    }
+  }
+]

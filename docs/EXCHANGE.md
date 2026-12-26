@@ -85,3 +85,58 @@ Original created_at is registration. Only this input dialect explicitly
 makes decisions unrestricted inside their exact scope, with environment
 on observations. No rationale extraction or inferred structured values.
 The strict OMP reader never treats an inline migration as a directory.
+
+## Exact reconstruction and refusal order
+
+For both directories, use the body verbatim when present. Otherwise join
+topic, one space and kind. Append ` = ` followed by the compact JSON scalar
+when value is present (UTF-8, printable Unicode unescaped, standard Python
+JSON string escaping). Append ` — ` and the first present of reason, outcome
+and source. For example, a decision on topic light with false and source
+meter displays `light decision = false — meter`. The derived object is exactly
+`{"at": "<until>", "successor": "<origin/entity/revision>"}` on both routes.
+Metadata is inert even when it resembles a local policy.
+
+OMP uses one contributor. If extensions["legacy.provenance"] is an object
+with kind human, system or agent and a string contribution, copy those two
+fields and use the original actor as id. Otherwise emit kind system,
+contribution imported and id pim/0.1, preserving the actor in x_pim. In both
+cases preserve the original extension tree.
+
+Portable episodes use sourceType pim, sensitivity private, lifecycleState
+active, extractionState pending, empty metadata object, empty categories
+and vaultRefs arrays, zero importance, confidence and accessCount, and
+pinned false. Use four-digit UTC years throughout. Coverage is the minimum
+and maximum eventTime. SDK 0.5.0 calls strftime with %Y, whose early-year
+padding varies by platform. The adapter supplies a datetime subclass with
+fixed ISO formatting for that one UTC format. This also covers min and max
+because the exporter selects the episode datetime objects themselves.
+The adapter validates the raw dates before SDK import and uses ISO text
+on extraction. SDK export, hashing, validation and import remain intact.
+
+Apply checks in the following sequence. A missing field encountered during
+a check, decoding failure, duplicate carrier key, checksum error or mapping
+mismatch gives invalid. A present unsupported mode or version gives
+unsupported at the corresponding check. Propagate Core validation statuses.
+
+1. For native JSON, parse and validate the history. For a directory,
+   check the inventory (no symlinks or junctions), then parse the manifest.
+2. OMP checks exported_at, then protocol, selection, intent, required
+   extensions and x_pim version in order. Read the stream and build the
+   unique wire index. In row order check each x_pim version and resolve
+   pinned links. Validate the resulting Core history. Compare the complete
+   manifest and ordered stream as typed trees against their mappings.
+3. Portable checks format and exportMode, single file path, createdAt, stream
+   structure and episode dates, counts and unique ids, then capabilities.
+   Require exactly bitemporal, tombstones, redaction, evidence-pack, ext,
+   ext:all-kinds and passthrough in that order. Check CHECKSUMS and the
+   whole manifest including coverage, byte length, SHA-256 of stream and
+   SHA-256 of CHECKSUMS. Require successful SDK validation and a complete
+   import without warnings. Check positions and x_pim versions in SDK
+   export order, reconstruct by position, validate Core and compare all
+   wire rows in id order against the mapping.
+4. Require the directory subset before accepting a reconstructed history.
+   For both directories read JSONL as LF-terminated UTF-8. Never publish
+   a partially decoded history. On export a failed stage leaves no target.
+   Hard linking and directory rename assume an unused local target and
+   stable parent. Concurrent updates and crash recovery are out of scope.

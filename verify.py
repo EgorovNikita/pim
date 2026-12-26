@@ -31,3 +31,4 @@ if __name__ == "__main__":
         run(check, "run", "--cases", CASES, *bridge, "--via", via)
     run("-m", "unittest", "discover", "-v")
     run("-m", "pim", "demo")
+    run("-I", "-B", "conformance/check.py")
