@@ -1,0 +1,59 @@
+{
+  "version": "0.1",
+  "selection": "history",
+  "requires": [],
+  "tombstones": [],
+  "records": [
+    {
+      "ref": "west/switch/1",
+      "scope": [
+        "space:lab",
+        "project:beacon"
+      ],
+      "topic": "feature.enabled",
+      "kind": "decision",
+      "actor": "owner",
+      "source": "memo@1",
+      "effective_at": "2026-03-01T00:00:00Z",
+      "recorded_at": "2026-03-01T00:00:00Z",
+      "qualifiers": {},
+      "value": true,
+      "reason": "The pilot met the latency goal."
+    },
+    {
+      "ref": "west/switch/2",
+      "scope": [
+        "space:lab",
+        "project:beacon"
+      ],
+      "topic": "feature.enabled",
+      "kind": "decision",
+      "actor": "owner",
+      "source": "memo@2",
+      "effective_at": "2026-03-12T00:00:00Z",
+      "recorded_at": "2026-03-14T00:00:00Z",
+      "qualifiers": {},
+      "value": false,
+      "reason": "The error budget is exhausted.",
+      "supersedes": "west/switch/1"
+    },
+    {
+      "ref": "west/probe/1",
+      "scope": [
+        "space:lab",
+        "project:beacon"
+      ],
+      "topic": "feature.enabled",
+      "kind": "observation",
+      "actor": "probe",
+      "source": "trace@1",
+      "effective_at": "2026-03-15T00:00:00Z",
+      "recorded_at": "2026-03-15T00:00:00Z",
+      "qualifiers": {
+        "environment": "staging"
+      },
+      "outcome": "observed",
+      "verifies": "west/switch/2"
+    }
+  ]
+}

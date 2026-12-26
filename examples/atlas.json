@@ -1,0 +1,150 @@
+{
+  "version": "0.1",
+  "selection": "history",
+  "requires": [],
+  "tombstones": [],
+  "records": [
+    {
+      "ref": "store:b2a92148-4404-4021-b811-d9fc3240dd29/052061c2-4952-4532-bf85-37e12a69415a/D1",
+      "scope": [
+        "space:lab",
+        "project:atlas"
+      ],
+      "topic": "search.engine",
+      "kind": "decision",
+      "body": "Keep PostgreSQL for search. Quality is adequate and nobody can maintain another service.",
+      "actor": "user:demo",
+      "recorded_at": "2026-10-01T12:00:00Z",
+      "effective_at": "2026-10-01T12:00:00Z",
+      "qualifiers": {},
+      "extensions": {
+        "legacy.provenance": {
+          "kind": "human",
+          "contribution": "approved"
+        }
+      },
+      "source": "notes@1#L2"
+    },
+    {
+      "ref": "store:b2a92148-4404-4021-b811-d9fc3240dd29/dee4db57-fcb7-4eb5-bb7a-e492c2515f85/P1",
+      "scope": [
+        "space:lab",
+        "project:atlas"
+      ],
+      "topic": "search.engine",
+      "kind": "proposal",
+      "body": "Could we try Meilisearch for misspelled names?",
+      "actor": "user:demo",
+      "recorded_at": "2026-10-05T12:00:00Z",
+      "effective_at": "2026-10-05T12:00:00Z",
+      "qualifiers": {},
+      "extensions": {
+        "legacy.provenance": {
+          "kind": "human",
+          "contribution": "authored"
+        }
+      },
+      "source": "chat@1#M4"
+    },
+    {
+      "ref": "store:b2a92148-4404-4021-b811-d9fc3240dd29/85680ab6-efd6-4f62-b3f0-c132a7b716f4/X1",
+      "scope": [
+        "space:home",
+        "project:atlas"
+      ],
+      "topic": "search.engine",
+      "kind": "decision",
+      "body": "Use SQLite for the home catalog.",
+      "actor": "user:demo",
+      "recorded_at": "2026-10-07T12:00:00Z",
+      "effective_at": "2026-10-07T12:00:00Z",
+      "qualifiers": {},
+      "extensions": {
+        "legacy.provenance": {
+          "kind": "human",
+          "contribution": "approved"
+        }
+      },
+      "source": "home@1#L5"
+    },
+    {
+      "ref": "store:b2a92148-4404-4021-b811-d9fc3240dd29/052061c2-4952-4532-bf85-37e12a69415a/D2",
+      "scope": [
+        "space:lab",
+        "project:atlas"
+      ],
+      "topic": "search.engine",
+      "kind": "decision",
+      "body": "Use Meilisearch for names because misspellings cause missed matches. Keep the originals in PostgreSQL.",
+      "actor": "user:demo",
+      "recorded_at": "2026-10-12T12:00:00Z",
+      "effective_at": "2026-10-10T12:00:00Z",
+      "qualifiers": {},
+      "extensions": {
+        "legacy.provenance": {
+          "kind": "human",
+          "contribution": "approved"
+        },
+        "legacy.ancestors": [
+          "D1"
+        ]
+      },
+      "source": "notes@2#L8",
+      "supersedes": "store:b2a92148-4404-4021-b811-d9fc3240dd29/052061c2-4952-4532-bf85-37e12a69415a/D1",
+      "accepts": "store:b2a92148-4404-4021-b811-d9fc3240dd29/dee4db57-fcb7-4eb5-bb7a-e492c2515f85/P1"
+    },
+    {
+      "ref": "store:b2a92148-4404-4021-b811-d9fc3240dd29/80f77999-f07b-46a5-b22c-bffaac2d4855/O1",
+      "scope": [
+        "space:lab",
+        "project:atlas"
+      ],
+      "topic": "search.engine",
+      "kind": "observation",
+      "body": "Staging still routes name queries to PostgreSQL.",
+      "actor": "system:probe",
+      "recorded_at": "2026-10-13T12:00:00Z",
+      "effective_at": "2026-10-13T12:00:00Z",
+      "qualifiers": {
+        "environment": "staging"
+      },
+      "extensions": {
+        "legacy.provenance": {
+          "kind": "system",
+          "contribution": "verified"
+        }
+      },
+      "outcome": "mismatch",
+      "source": "probe@1#L1",
+      "verifies": "store:b2a92148-4404-4021-b811-d9fc3240dd29/052061c2-4952-4532-bf85-37e12a69415a/D2"
+    },
+    {
+      "ref": "store:b2a92148-4404-4021-b811-d9fc3240dd29/71283dcf-11d1-4b10-950a-ce796a5e8cc5/O2",
+      "scope": [
+        "space:lab",
+        "project:atlas"
+      ],
+      "topic": "search.engine",
+      "kind": "observation",
+      "body": "A trace confirms that staging sends name queries to Meilisearch.",
+      "actor": "system:probe",
+      "recorded_at": "2026-10-15T12:00:00Z",
+      "effective_at": "2026-10-15T12:00:00Z",
+      "qualifiers": {
+        "environment": "staging"
+      },
+      "extensions": {
+        "legacy.provenance": {
+          "kind": "system",
+          "contribution": "verified"
+        }
+      },
+      "outcome": "observed",
+      "source": "probe@2#L1",
+      "verifies": "store:b2a92148-4404-4021-b811-d9fc3240dd29/052061c2-4952-4532-bf85-37e12a69415a/D2"
+    }
+  ],
+  "extensions": {
+    "legacy.exported": "2026-10-17T12:00:00Z"
+  }
+}

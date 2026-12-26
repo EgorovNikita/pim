@@ -1,0 +1,11 @@
+{
+  "scope": [
+    "space:lab",
+    "project:atlas"
+  ],
+  "topic": "search.engine",
+  "environment": "staging",
+  "as_of": "2026-10-16T12:00:00Z",
+  "known_at": "2026-10-16T12:00:00Z",
+  "origin": "store:b2a92148-4404-4021-b811-d9fc3240dd29"
+}
