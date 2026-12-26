@@ -239,7 +239,10 @@ reject an occupied destination as invalid, then check route restrictions.
 On import check the carrier before the destination. Unsupported modes and
 subsets give unsupported, Core identity and link conflicts give conflict, and
 malformed inventories, inconsistent mappings and failed readback give
-invalid. Filesystem failures are operational errors. See the ordered
+invalid. The receive operation treats an unreadable carrier as invalid,
+including an OS error while reading the source or staged artifact. OS
+errors outside receive (for example during publication or direct CLI
+input reads) are operational failures. See the ordered
 [carrier checks](EXCHANGE.md).
 
 ## L4 · Representations
