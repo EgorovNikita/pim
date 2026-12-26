@@ -265,6 +265,35 @@ $$
 
 Necessity follows because one input cannot determine two different answers. For sufficiency, take the common answer of the preimages of a projected value. The implication makes this choice well-defined. The theorem does not supply an efficient decoder. It assumes no outside channel. This weaker promise cannot replace $=_W$ on a declared lossless route. B13/B14 witness a violation if end provenance disappears.
 
+For a finite measurement, freeze a nonempty ordered family of supported
+query and local policy pairs before evaluating a nonempty sample. Use
+one deterministic code per history across the family. For each history
+form the vector of full R1–R2 replies, including all nulls, original
+citations, payloads, trace issue and ordered trace records. Compare
+codes by exact bytes and replies by typed tree equality. Require the
+implication above for every pair of rows, including nonadjacent pairs.
+For a violation give both histories, their common bytes, the differing
+question with local policy and both replies. For a history target use
+the original C2 tree as the sole answer and identify a differing field.
+
+R1.3 can hide a predecessor whose successor remains visible. R1.4 then
+reports conflict. Erasing only that registration can therefore preserve
+every reply at one knowledge cut and lose a distinction at another.
+R1.5 makes ties and inaccessible maxima observable even if all outcomes
+agree. R2 constrains all remaining fields. Policy always comes from the
+receiver. Projections in this [experiment](VERIFICATION.md#finite-projections)
+have no standing as P1 carriers or inputs to replay.
+
+For a sample of $n$ equally weighted rows let $n_{cy}$ count code $c$
+paired with vector $y$. A decoder seeing only $c$ can recover at most
+$\sum_c \max_y n_{cy}$ vectors. For each code, returning a most frequent
+vector attains that count given the distribution. A randomized choice
+independent of the hidden row conditional on the code gives a convex
+combination of counts bounded by the same maximum. Divide by $n$ for
+the success probability. Repeating rows can change these weights while
+leaving the implication unchanged. This ceiling concerns whole vectors
+on the sample. Actual decoder accuracy requires a separate run.
+
 ## L5 · Exchange and composition
 
 **L5.1 · Admitted routes.** Native JSON covers producer-valid histories. The OMP directory and Portable Memory routes additionally require nonempty, single-origin histories without duplicate references, their pinned inventories and lossless mappings. Use the complete field mappings in `docs/EXCHANGE.md`. The 0.1 time domain includes years 0001–9999. Assume sufficient resources, representable nesting depth, collision-free mapped identifiers and the pinned SDK.

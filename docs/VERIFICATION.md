@@ -32,6 +32,132 @@ imports, quick start and the demonstration. The SHA, clean-run logs, reviewer
 verdict and remote CI are separate evidence. A successful local run alone
 does not establish publication or independent certification.
 
+## Finite projections
+
+From a clean checkout with the same Python environment and
+[Lean installation](HEAD.md#reproduce-the-check), run
+`python -I -B proof/projections.py`. The offline Linux workflow runs
+this check through `python verify.py`. Ordinary reading and exchange
+continue to require neither Lean nor a solver.
+
+### Example
+
+Here the successor is known at both cuts. Registering its predecessor
+on October 17 leaves a gap at the first cut only. Erasing that date
+creates a collision. Run this Python snippet from the repository root.
+
+```python
+from copy import deepcopy
+from pathlib import Path
+from pim.core import dumps, loads
+from pim.sufficiency import measure
+
+def example(name):
+    return loads(Path("examples", name + ".json").read_bytes())
+
+def erase(history):
+    projection = deepcopy(history)
+    del projection["records"][0]["recorded_at"]
+    return dumps(projection).encode()
+
+a, q, p = map(example, ("atlas", "query", "policy"))
+b = deepcopy(a)
+b["records"][0]["recorded_at"] = "2026-10-17T12:00:00Z"
+later = dict(q, known_at="2026-10-17T12:00:00Z")
+family = [(later, p), (q, p)]
+r = measure([a, b], family, erase, explain=True)
+print(r["witness"], [x["status"] for x in r["counterexample"]["replies"]])
+print(measure([a, b], family[:1], erase)["sufficient"])
+print(measure([a, b], family, erase, history=True, explain=True)["counterexample"]["path"])
+```
+
+Expect `[0, 1, 1] ['confirmed', 'conflict']`, then `True`, then
+`['records', 0, 'recorded_at']`. The first pair shares a full reply at
+the later cut. The narrower guarantee leaves a field unrecoverable.
+
+### Measurement contract
+
+* [measure](../pim/sufficiency.py) validates producer histories, supported
+  queries and local policies. Supply a pure function from a history to
+  bytes. It runs once per input on a separate copy before replay. A
+  changed tree, non-byte result or inconsistent code on a repeated
+  history fails. The caller must enforce determinism and exclude outside
+  information. The code need only be meaningful in its fixed regime.
+* Each vector holds complete `pim.reader.replay` outputs on the original
+  data with the given receiver policy at each cut. `history=True` uses
+  a single original typed tree instead. For precomputed vectors use
+  `check(codes, vectors)`. Supply one list of C1 values per code with a
+  common positive width. This lower-level API checks the supplied table
+  and cannot attest the provenance of its entries.
+* Both return `codes`, `vectors`, row count `n`, distinct code count
+  `classes`, count of nonconstant classes `bad`, uniform exact-vector
+  ceiling numerator `best`, Boolean `sufficient` and `witness`. A positive
+  verdict has no witness. On failure `[i, j, k]` indexes the two rows
+  and a differing column from zero. The choice can change with row order.
+  With `explain=True`, `measure` adds `counterexample` containing both
+  histories, the common bytes and either the question, local policy and
+  both replies or a differing key/index path. It is null on success.
+  These private diagnostics contain originals and belong only with an
+  authorized evaluator. Never send them through an exchange route.
+
+### What Lean checks
+
+In [Sufficiency.lean](../proof/Sufficiency.lean), `factor` constructs
+a decoder on the image using choice of a preimage, and proves necessity
+by congruence. `table_factor` specializes the result to table members.
+`Constant` quantifies over any two members independently of traversal.
+`exact_result` proves that `scan` returns none iff this condition holds
+by characterizing membership of the Cartesian product. `witness` proves
+that every reported pair belongs to the table, has equal code and
+differs at the computed position. Unequal lengths are distinguished at
+or before the first missing entry. `in_family` puts that position within
+the common width on a rectangular table. Empty tables satisfy the
+mathematical condition vacuously and are refused as experiments.
+`order`, `duplicate` and `relabel` establish invariance of the verdict
+under permutation, repetition and changes of labels preserving the set
+of code/vector pairs. Materializing all pairs costs quadratic space.
+The proof has no row limit. Practical runs require sufficient resources.
+
+### Binding and limits
+
+The adapter writes the proof and [audit](../proof/SufficiencyAudit.lean)
+as one source in a fresh directory. It calls pinned Lean 4.24.0 directly
+with warnings treated as errors and `--run`. The checked `scan` and
+`question` determine the result. The driver checks the toolchain commit,
+all requested axiom reports and the exact output shape. Only propositional
+extensionality, classical choice and quotient soundness are allowed.
+Missing Lean, wrong version, timeout (120 seconds per invocation),
+diagnostics or disagreement abort the measurement. No generated kernel
+or precompiled project module is substituted.
+
+Each row contains a decimal position, the complete code and one token per
+answer, separated by spaces. Each data token has a dot prefix and standard
+Base64 of its bytes. This keeps empty codes distinct from missing tokens
+and preserves arbitrary bytes. Answers use compact sorted UTF-8 JSON with
+C1 validation. Decoding recovers the original typed tree up to member
+order. Arrays, repetitions, absent keys, nulls, strings, Booleans and
+integers remain distinct. The code comparison ignores row positions.
+Python computes the class counts only after execution and checks the
+verdict and witness against the frozen data.
+
+Trust includes the statement, toolchain and execution, IO and table
+adapter, CPython, C1 serialization, policy inputs, sample coverage and
+the mapping of questions to columns. Sample counts and decoder behavior
+remain outside this proof. Replay semantics, time conversion, visibility,
+access and evidence ranking are tested separately. The existing head
+proof applies only after its own preconditions. Finite agreement cannot
+establish general replay correctness or authorize a P1 projection.
+
+[Runtime checks](../proof/projections.py) inspect the actual table before
+Lean runs, trace replay and kernel calls, and inject a reversed valid
+witness to verify consumption. Predetermined full replies cover a late
+predecessor, unanimous tie, both faulty tie breakers, hidden latest
+observation with an older candidate, hidden head and withdrawn review.
+In disposable copies the probe requires rejection of a forged verdict, a
+caller bypass with the correct pair, omission of the only distinguishing
+pair, an additional axiom and a search with a missing column of pairs.
+Each rejection must match its expected diagnostic.
+
 ## Historical context and future handoff
 
 The earlier KTB 0.6.0 comparison motivated six distinctions in the
@@ -70,8 +196,10 @@ missing run provides no implementation evidence for that revision.
 
 **ARGUMENT.** [SPEC](SPEC.md) gives the structural premises for duplicate
 folding, chain closure and uniqueness, stability under late additions,
-query-relative projections and composition. The last two theorems assume
-their premises. Pairwise tests cannot prove universal losslessness.
+query-relative projections and composition. The
+[projection theorem](#finite-projections) has a separate Lean proof.
+Composition assumes the stated route premises. Pairwise tests cannot
+prove universal losslessness.
 
 **SMT_MODEL.** [models.py](../conformance/models.py) uses quantifier-free
 Boolean and linear integer formulas with an exactly-one pseudo-Boolean

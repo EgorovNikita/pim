@@ -24,6 +24,7 @@ if __name__ == "__main__":
             sys.exit("Protected file changed: " + name)
     run("-I", "-B", "proof/check.py")
     run("-I", "-B", "proof/runtime.py")
+    run("-I", "-B", "proof/projections.py")
     check = gates / "check.py"
     bridge = ["--", sys.executable, "-m", "tests.pim_gate"]
     run(check, "selftest")
