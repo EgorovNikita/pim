@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "Please cite this project and include the exact revision used."
+title: "Personal Intelligence Memory"
+authors:
+  - family-names: "Egorov"
+    given-names: "Nikita"
+    website: "https://github.com/EgorovNikita"
+repository-code: "https://github.com/EgorovNikita/pim"
+license: Apache-2.0
+abstract: "A working specification and reference reader for replaying decision histories with local access policies and two time axes."
