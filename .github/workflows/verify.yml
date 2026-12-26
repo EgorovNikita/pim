@@ -22,4 +22,7 @@ jobs:
           echo "b14f5e5159219dd1a1956c3b806813319f5e94ccd5bdfd56f54520609a5bb5ec  $archive" | sha256sum --check
           tar --zstd -xf "$archive"
           echo "$PWD/lean-4.24.0-linux/bin" >> "$GITHUB_PATH"
-      - run: python verify.py
+      - name: Check Lean proofs, executable replay, projections and legacy gates
+        run: python verify.py
+      - name: Compare sorted scan and bounded pair oracle on shared inputs
+        run: python -I -B proof/benchmark.py --smoke

@@ -160,6 +160,55 @@ class Projections(unittest.TestCase):
             self.assertIs(t["sufficient"], False)
         self.assertIs(sufficiency.check([b"", b"\0"], [[True], [1]])["sufficient"], True)
 
+    def test_small_oracle(self):
+        prefix = b"x"*128
+        examples = [
+            ([b""] * 9, [[True, 1, None]] * 9),
+            ([prefix + bytes([i]) for i in range(10)], [[i] for i in range(10)]),
+            ([b"A"] * 8, [["x" * 100, i == 7] for i in range(8)]),
+            ([b"a", b"b", b"a", b"a", b"b"], [[True], [False], [True], [1], [0]]),
+            ([prefix, prefix + b"0", prefix, prefix + b"0"], [[0], [1], [0], [1]]),
+            ([b"one"], [["only"]]),
+        ]
+        examples.extend((c[::-1], v[::-1]) for c, v in examples.copy())
+        reports = sufficiency.check_many(examples)
+        for (codes, vectors), result in zip(examples, reports, strict=True):
+            frozen = [[dumps(x) for x in v] for v in vectors]
+            witnesses = {
+                (i, j, k)
+                for i, ci in enumerate(codes)
+                for j, cj in enumerate(codes) if ci == cj
+                for k, x in enumerate(frozen[i]) if x != frozen[j][k]
+            }
+            self.assertIs(result["sufficient"], not witnesses)
+            if witnesses:
+                self.assertIn(tuple(result["witness"]), witnesses)
+            else:
+                self.assertIsNone(result["witness"])
+            classes = [[v for d, v in zip(codes, frozen, strict=True) if d == c]
+                       for c in set(codes)]
+            self.assertEqual(
+                [result[k] for k in ("classes", "bad", "best", "n")],
+                [len(classes), sum(any(x != g[0] for x in g) for g in classes),
+                 sum(max(g.count(x) for x in g) for g in classes), len(codes)],
+            )
+
+    def test_reject_bad_batch(self):
+        with self.assertRaises(ValueError):
+            sufficiency.check_many([])
+        with self.assertRaises(ValueError):
+            sufficiency.check_many([([b"a"], [[0]]), ([b"a", b"b"], [[0], []])])
+        for forged in ([], ["table 1 0 0 0 YES"] * 2,
+                       ["table1 1 0 0 0 YES", "table 1 0 0 0 YES"]):
+            with patch.object(sufficiency._lean, "run", return_value=forged):
+                with self.assertRaises(RuntimeError):
+                    sufficiency.check_many([([b"a"], [[0]])] * 2)
+        with patch.object(sufficiency, "_kernel", return_value=None):
+            for wrong in ((2, 0, 1, 1), (1, 1, 1, 1), (1, 0, 2, 1), (1, 0, 1, 2)):
+                with patch.object(sufficiency, "_recount", return_value=wrong):
+                    with self.assertRaisesRegex(RuntimeError, "Class counts"):
+                        sufficiency.check([b"a"], [[True]])
+
     def test_refusals(self):
         for codes, vectors in (
             ([], []), ([b""], [[]]), ([b""], []), (["text"], [[1]]),
@@ -188,22 +237,22 @@ def mutations():
     # Run only the same focused binding probe in each isolated source copy.
     faults = [
         ("forged verdict", "proof/SufficiencyAudit.lean",
-         'IO.println s!"NO {a.label} {b.label} {question a.answers b.answers}"',
-         'IO.println (if a.label == b.label then "NO" else "YES")',
+         's!"NO {a.label} {b.label} {question a.answers b.answers}"',
+         'if a.label == b.label then "NO" else "YES"',
          "Verdict disagrees with counts"),
         ("bypassed kernel", "pim/sufficiency.py",
          "witness = _kernel(tuple(codes), frozen)", "witness = [0, 2, 1]",
          "missing kernel dispatch"),
         ("omitted pair", "proof/SufficiencyAudit.lean",
-         "match scan rows with", "match scan rows.dropLast with",
-         "Verdict disagrees with counts"),
+         "workload rows", "workload rows.dropLast",
+         "wrong work size"),
         ("added axiom", "proof/Sufficiency.lean",
-         "theorem empty : scan [] = none := rfl",
+         "theorem empty : scan [] = none := by simp [scan, search, workload, sorted, adjacent]",
          "axiom leak : False\ntheorem empty : scan [] = none := leak.elim",
          "Unexpected axioms"),
         ("altered search", "proof/Sufficiency.lean",
-         "t.flatMap fun a => t.map fun b =>", "t.flatMap fun a => t.dropLast.map fun b =>",
-         "unsolved goals"),
+         "w.find? different", "w.dropLast.find? different",
+         "error"),
     ]
     for name, file, old, new, diagnostic in faults:
         with TemporaryDirectory() as tmp:

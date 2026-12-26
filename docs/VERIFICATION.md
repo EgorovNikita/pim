@@ -13,6 +13,11 @@ The proof covers every finite folded acyclic selection, including gaps
 and empty selections. Separate runtime checks exercise both callers,
 cycle rejection and an independent path oracle on 70,831 acyclic cases.
 
+**REPLAY PROOF.** [Replay verification](REPLAY.md) composes the path
+criterion with both time cuts, evidence ranking, refusal precedence and
+every public field. It compares a checked Lean execution with the actual
+reader and exercises four isolated mutations.
+
 The original gate checks the six collision pairs and the checker's own
 negative controls. It then requires all 20 Atlas and 36 Beacon replies
 in a single shuffled run (seed 20261226). Each route has **two** separate
@@ -88,7 +93,10 @@ the later cut. The narrower guarantee leaves a field unrecoverable.
   a single original typed tree instead. For precomputed vectors use
   `check(codes, vectors)`. Supply one list of C1 values per code with a
   common positive width. This lower-level API checks the supplied table
-  and cannot attest the provenance of its entries.
+  and cannot attest the provenance of its entries. For multiple tables,
+  `check_many(tables)` takes a nonempty iterable of (codes, vectors)
+  and returns a report per table in order, sharing one Lean invocation.
+  Each experiment has its own row labels and work list.
 * Both return `codes`, `vectors`, row count `n`, distinct code count
   `classes`, count of nonconstant classes `bad`, uniform exact-vector
   ceiling numerator `best`, Boolean `sufficient` and `witness`. A positive
@@ -107,7 +115,11 @@ a decoder on the image using choice of a preimage, and proves necessity
 by congruence. `table_factor` specializes the result to table members.
 `Constant` quantifies over any two members independently of traversal.
 `exact_result` proves that `scan` returns none iff this condition holds
-by characterizing membership of the Cartesian product. `witness` proves
+by sorting complete code tokens and comparing adjacent vectors.
+For equal codes at two positions, sortedness forces every intermediate
+code to be equal. Induction along adjacent equalities then gives equal
+vectors. Sorting is a permutation, so this covers every original pair.
+`witness` proves
 that every reported pair belongs to the table, has equal code and
 differs at the computed position. Unequal lengths are distinguished at
 or before the first missing entry. `in_family` puts that position within
@@ -115,15 +127,21 @@ the common width on a rectangular table. Empty tables satisfy the
 mathematical condition vacuously and are refused as experiments.
 `order`, `duplicate` and `relabel` establish invariance of the verdict
 under permutation, repetition and changes of labels preserving the set
-of code/vector pairs. Materializing all pairs costs quadratic space.
-The proof has no row limit. Practical runs require sufficient resources.
+of code/vector pairs. `work_size` proves exactly `n - 1` adjacent pairs
+on a nonempty table. For fixed token and vector widths Lean's merge sort
+uses O(n log n) code comparisons, followed by at most n − 1 full vector
+comparisons. Live storage is linear plus the input. Variable sizes also
+charge for bytes read and common prefixes compared. The comparison and
+storage bounds are algorithmic arguments. Only the work-list length is
+machine proved. The proof has no row limit.
 
 ### Binding and limits
 
 The adapter writes the proof and [audit](../proof/SufficiencyAudit.lean)
 as one source in a fresh directory. It calls pinned Lean 4.24.0 directly
-with warnings treated as errors and `--run`. The checked `scan` and
-`question` determine the result. The driver checks the toolchain commit,
+with warnings treated as errors and `--run`. It evaluates `scan` as
+`search (workload rows)`, sharing the work list with the size counter.
+`question` determines the distinguishing column. The driver checks the toolchain commit,
 all requested axiom reports and the exact output shape. Only propositional
 extensionality, classical choice and quotient soundness are allowed.
 Missing Lean, wrong version, timeout (120 seconds per invocation),
@@ -137,8 +155,12 @@ and preserves arbitrary bytes. Answers use compact sorted UTF-8 JSON with
 C1 validation. Decoding recovers the original typed tree up to member
 order. Arrays, repetitions, absent keys, nulls, strings, Booleans and
 integers remain distinct. The code comparison ignores row positions.
-Python computes the class counts only after execution and checks the
-verdict and witness against the frozen data.
+Python computes class counts after execution from full frozen values
+using dictionaries with equality checks. A second pass sorts the original
+(code, vector) tuples and counts contiguous runs. It checks all four
+statistics, including the sum of the largest multiplicities within each
+code. Neither path treats hash equality as data equality. Python checks
+the verdict and witness against the frozen data.
 
 Trust includes the statement, toolchain and execution, IO and table
 adapter, CPython, C1 serialization, policy inputs, sample coverage and
@@ -155,26 +177,45 @@ predecessor, unanimous tie, both faulty tie breakers, hidden latest
 observation with an older candidate, hidden head and withdrawn review.
 In disposable copies the probe requires rejection of a forged verdict, a
 caller bypass with the correct pair, omission of the only distinguishing
-pair, an additional axiom and a search with a missing column of pairs.
+pair, an additional axiom and a search skipping the last adjacent pair.
 Each rejection must match its expected diagnostic.
 
-## Historical context and future handoff
+The small independent oracle checks every distinguishing triple, so the
+implementation may choose a different valid witness. Its fixtures include
+one class, all distinct codes, near prefixes, duplicates, types, reversed
+orders and a late differing column. Empty and ragged tables fail admission.
 
-The earlier KTB 0.6.0 comparison motivated six distinctions in the
-[rule index](SPEC.md). Both designs distinguish the role of a claim, its
-applicability, scalar type, evidence target, end provenance and rationale.
-PIM narrows the task to one linear decision profile and scoped observations.
-It has no action grants, model scoring or dependency on benchmark software.
-Historical agreement and a reported converter inventory loss are background
-observations only. No prior scores count toward this implementation.
+### Measuring the scan
 
-For a future external interoperability run, give an independent KTB-side
-implementer the frozen schema, mapping and the three exports of a new
-synthetic two-revision history with a late successor and a staging check.
-Freeze the four local queries and expected histories separately before
-delivery. Compare the entire typed history and source bindings, then both
-knowledge cuts, production and a denied latest staging check. Record
-refusals separately. No benchmark integration or certification is included.
+Run `python -I -B proof/benchmark.py` for JSON lines, or append `--smoke`
+for eight-row controls. The driver uses one fresh Python process per case.
+The measured `check` uses the ordinary audited Lean path. For each of 320,
+1,280 and 5,120 rows it checks both a constant table and a last-row,
+last-column collision. All four columns have fixed width. Equal codes
+exercise the full vector comparison on every adjacent pair. The small
+[control](../proof/PairOracle.lean) materializes all ordered pairs on
+identical input bytes only up to 320 rows. The driver checks counts,
+verdict and witness, including the stable last pair on the sorted path.
+
+* `work_pairs` is the actual work-list length. A negative search can stop
+  before the end of the list. This counter excludes merge comparisons.
+  `table_bytes` includes the labels and encoded input.
+* `lean_input_ns` includes reading and parsing. `kernel_ns` measures
+  constructing the work list, finding and formatting the verdict and
+  counting the list. `lean_process_ns` includes process startup, checking
+  source, IO and execution. `version_ns` is the separate toolchain check.
+  `total_ns` includes the Python call, serialization, temporary files,
+  measurement overhead, Lean, recount, witness check and decoding.
+  It excludes fixture generation and starting the Python worker.
+* `lean_peak_bytes` is the child high-water RSS on Linux, including the
+  small version probe in the per-worker maximum. Windows samples Lean's
+  peak working set at 5 ms intervals and may miss a final increase.
+  This measures the Lean process separately from the Python parent.
+
+The pair control shares the proof source but has a smaller audit. Compare
+kernel timings for algorithm cost and whole-call timings for user cost.
+Single observations can include startup noise. The work bound and
+correctness checks do not depend on a timing threshold.
 
 ## Five-layer evidence map
 

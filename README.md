@@ -26,7 +26,8 @@ Windows AMD64 or Linux x86-64 install both locks and
 [Lean 4.24.0 with Std](docs/HEAD.md#reproduce-the-check), then run
 `python verify.py`. This checks the general head-selection theorem,
 regenerates and compares the Python kernel, exercises both public paths
-and runs the historical gates and solver checks. It also executes
+and runs the historical gates and solver checks. It compares the full
+[replay model](docs/REPLAY.md) with the reader and executes
 [the finite projection check](docs/VERIFICATION.md#finite-projections)
 directly in Lean. The worked example shows how a missing registration
 date changes which questions a representation can answer.
@@ -75,4 +76,4 @@ all scopes in plaintext. Share only with a recipient allowed to hold them.
 - [Normative rules and regression index](docs/SPEC.md)
 - [JSON Schema 2020-12](pim/schema.json)
 - [Mapping, historical pins and limitations](docs/EXCHANGE.md)
-- [Verification and future interoperability](docs/VERIFICATION.md)
+- [Verification and measurements](docs/VERIFICATION.md)

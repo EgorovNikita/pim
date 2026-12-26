@@ -94,7 +94,8 @@ vertices. The Lean examples admit gaps, forks and competing roots.
 The audit fixes these types and checks transitive axiom dependencies via
 `#print axioms`. Only Lean's standard propositional extensionality, classical
 choice and quotient soundness are allowed. The emitted code executes no
-proof search. The proof does not cover parsing, folding, authorization,
+proof search. The separate [replay proof](REPLAY.md) composes this result with
+time, evidence and the public response. The head proof alone excludes parsing, folding, authorization,
 the graph guard, visibility, time, expiry, incomplete conditions,
 observations, transports or the rest of the response.
 

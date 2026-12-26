@@ -28,21 +28,36 @@ def empty(status):
     )
 
 
-def evidence(answer, rows, env, hidden):
-    checks = [
+def _visible(rows, query):
+    return [
         r
         for r in rows
-        if r.get("verifies") == answer["decision"]
+        if r["effective_at"] <= query["as_of"] and r["recorded_at"] <= query["known_at"]
+    ]
+
+
+def _checks(rows, decision, env):
+    return [
+        r
+        for r in rows
+        if r.get("verifies") == decision
         and r.get("qualifiers", {}).get("environment", env) == env
     ]
-    if not checks:
-        return "absent"
 
+
+def _latest(checks):
     def rank(r):
         return r["effective_at"], r["recorded_at"]
 
     best = max(map(rank, checks))
-    latest = [r for r in checks if rank(r) == best]
+    return [r for r in checks if rank(r) == best]
+
+
+def evidence(answer, rows, env, hidden):
+    checks = _checks(rows, answer["decision"], env)
+    if not checks:
+        return "absent"
+    latest = _latest(checks)
     if any(not r.get("qualifiers") for r in latest):
         return "incomplete"
     if len(latest) != 1:
@@ -74,11 +89,7 @@ def read(history, query, local):
     rows = [r for r in history["records"] if partition(r) == key]
     data(rows)
     index = graph(rows, partial=True)
-    visible = [
-        r
-        for r in index.values()
-        if r["effective_at"] <= query["as_of"] and r["recorded_at"] <= query["known_at"]
-    ]
+    visible = _visible(index.values(), query)
     env = query["environment"]
     decisions = [r for r in visible if r["kind"] == "decision"]
     if any("qualifiers" not in r for r in decisions):

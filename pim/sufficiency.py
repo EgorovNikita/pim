@@ -1,41 +1,22 @@
 """Offline L4.3 experiment. Ordinary replay does not import this module."""
 
-import os
 import re
-import shutil
-import subprocess
 from base64 import b64encode
 from collections import Counter, defaultdict
+from itertools import groupby
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from . import reader
+from . import _lean, reader
 from .core import data, dumps, loads, shape, timestamp, validate
 
 PROOF = Path(__file__).resolve().parents[1] / "proof"
 CLAIMS = {
-    "Sufficiency.factor", "Sufficiency.table_factor", "finite_audit",
+    "Sufficiency.work_size", "Sufficiency.factor", "Sufficiency.table_factor", "finite_audit",
     "Sufficiency.in_family", "Sufficiency.relabel",
     "Sufficiency.order", "Sufficiency.duplicate", "Sufficiency.empty",
     "Sufficiency.scan", "Sufficiency.question", "main",
 }
-
-
-def _audit(lines):
-    pending = CLAIMS.copy()
-    for line in lines:
-        match = re.fullmatch(
-            r"'([^']+)' (?:does not depend on any axioms|depends on axioms: \[(.*)\])",
-            line,
-        )
-        if not match or match[1] not in pending:
-            raise RuntimeError("Unexpected Lean diagnostic: " + line)
-        pending.remove(match[1])
-        used = set(match[2].split(", ")) if match[2] else set()
-        if used - {"propext", "Classical.choice", "Quot.sound"}:
-            raise RuntimeError("Unexpected axioms: " + line)
-    if pending:
-        raise RuntimeError("Incomplete Lean audit")
 
 
 def _field(raw):
@@ -43,42 +24,34 @@ def _field(raw):
     return b"." + b64encode(raw)
 
 
-def _kernel(codes, vectors):
-    """Run the proof-checked function directly, with no imported object files."""
-    lean = shutil.which("lean")
-    if lean is None:
-        raise RuntimeError("L4.3 requires Lean 4.24.0 on PATH")
-    env = {k: v for k, v in os.environ.items() if not k.startswith("LEAN_")}
+def _kernels(tables):
+    """Table order is part of the protocol. Never reuse a previous result."""
     with TemporaryDirectory() as work:
-        def run(*args):
-            result = subprocess.run(
-                [lean, *args], cwd=work, env=env, capture_output=True,
-                timeout=120, encoding="utf-8",
+        paths = []
+        for n, (codes, vectors) in enumerate(tables):
+            paths.append("table" if n == 0 else f"table{n}")
+            with (Path(work) / paths[-1]).open("xb") as table:
+                for i, (c, ys) in enumerate(zip(codes, vectors, strict=True)):
+                    table.write(b" ".join([str(i).encode(), _field(c), *map(_field, ys)]) + b"\n")
+        results = _lean.run(work, [PROOF / "Sufficiency.lean", PROOF / "SufficiencyAudit.lean"],
+                            CLAIMS, paths)
+        if len(results) != len(paths):
+            raise RuntimeError("Missing or extra verdict")
+        witnesses = []
+        for path, (codes, _), result in zip(paths, tables, results, strict=True):
+            match = re.fullmatch(
+                rf"{path} {len(codes)} {len(codes)-1} [0-9]+ [0-9]+ (YES|NO [0-9]+ [0-9]+ [0-9]+)",
+                result,
             )
-            if result.returncode or result.stderr:
-                raise RuntimeError(f"Lean failed ({result.returncode})\n{result.stdout}{result.stderr}")
-            return result.stdout.splitlines()
+            if not match:
+                raise RuntimeError("Malformed verdict or wrong work size")
+            verdict = match[1]
+            witnesses.append(None if verdict == "YES" else list(map(int, verdict.split()[1:])))
+        return witnesses
 
-        version, = run("--version")
-        if not re.fullmatch(
-            r"Lean \(version 4\.24\.0, [^,]+, commit 797c613eb9b6d4ec95db23e3e00af9ac6657f24b, Release\)",
-            version,
-        ):
-            raise RuntimeError("Wrong toolchain: " + version)
-        source = b"\n".join((PROOF / name).read_bytes() for name in (
-            "Sufficiency.lean", "SufficiencyAudit.lean"
-        ))
-        (Path(work) / "Check.lean").write_bytes(source)
-        with (Path(work) / "table").open("xb") as table:
-            for i, (c, ys) in enumerate(zip(codes, vectors, strict=True)):
-                table.write(b" ".join([str(i).encode(), _field(c), *map(_field, ys)]) + b"\n")
-        *audit, result = run("-DwarningAsError=true", "--run", "Check.lean")
-        _audit(audit)
-        if result == "YES":
-            return None
-        if not re.fullmatch(r"NO [0-9]+ [0-9]+ [0-9]+", result):
-            raise RuntimeError("Malformed verdict")
-        return [int(x) for x in result.split()[1:]]
+
+def _kernel(codes, vectors):
+    return _kernels([(codes, vectors)])[0]
 
 
 def _freeze(value):
@@ -86,8 +59,7 @@ def _freeze(value):
     return dumps(value).encode("utf-8")
 
 
-def check(codes, vectors):
-    """Check a nonempty rectangular C1 table. Witness indices are zero-based."""
+def _prepare(codes, vectors):
     codes = list(codes)
     vectors = list(vectors)
     if not codes or len(codes) != len(vectors) or any(type(c) is not bytes for c in codes):
@@ -95,14 +67,45 @@ def check(codes, vectors):
     if any(type(v) is not list or not v or len(v) != len(vectors[0]) for v in vectors):
         raise ValueError("Supply a list of answers to the same nonempty family for each row")
     frozen = tuple(tuple(map(_freeze, v)) for v in vectors)
-    witness = _kernel(tuple(codes), frozen)
+    return codes, frozen
 
+
+def check(codes, vectors):
+    """Check a nonempty rectangular C1 table. Witness indices are zero-based."""
+    codes, frozen = _prepare(codes, vectors)
+    witness = _kernel(tuple(codes), frozen)
+    return _report(codes, frozen, witness)
+
+
+def check_many(tables):
+    """Apply check to each (codes, vectors) in one audited Lean invocation."""
+    inputs = [_prepare(codes, vectors) for codes, vectors in tables]
+    if not inputs:
+        raise ValueError("Require at least one experiment")
+    witnesses = _kernels(inputs)
+    return [_report(*pair, w) for pair, w in zip(inputs, witnesses, strict=True)]
+
+
+def _recount(codes, frozen):
+    classes = bad = best = n = 0
+    for _, rows in groupby(sorted(zip(codes, frozen, strict=True)), key=lambda row: row[0]):
+        sizes = [sum(1 for _ in run) for _, run in groupby(rows)]
+        classes += 1
+        bad += len(sizes) > 1
+        best += max(sizes)
+        n += sum(sizes)
+    return classes, bad, best, n
+
+
+def _report(codes, frozen, witness):
     # Compute auxiliary counts only after Lean returns. Fail closed on disagreement.
     groups = defaultdict(Counter)
     for c, ys in zip(codes, frozen, strict=True):
         groups[c][ys] += 1
     bad = sum(len(counts) > 1 for counts in groups.values())
     best = sum(max(counts.values()) for counts in groups.values())
+    if _recount(codes, frozen) != (len(groups), bad, best, len(codes)):
+        raise RuntimeError("Class counts disagree with sorted rows")
     if (witness is None) != (bad == 0):
         raise RuntimeError("Verdict disagrees with counts")
     if witness is not None:

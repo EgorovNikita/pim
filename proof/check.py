@@ -55,7 +55,7 @@ def check():
         print(version)
         source = b"\n".join((HERE / f).read_bytes() for f in ("Head.lean", "Audit.lean"))
         (Path(work) / "Check.lean").write_bytes(source)
-        report = run("-DwarningAsError=true", "--run", "Check.lean")
+        report = run("-j1", "-DwarningAsError=true", "--run", "Check.lean")
         audit(report.splitlines())
         print("PROOF PASS path criterion, uniqueness, all outcomes and order")
         emitted = (Path(work) / "kernel.py").read_bytes()
