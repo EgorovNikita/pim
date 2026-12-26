@@ -1,6 +1,6 @@
 """Explicit migration for the inline Atlas x_decision 0.1 dialect only."""
 
-from .core import HEADER, require, timestamp
+from .core import HEADER, require, shape, timestamp
 
 
 def migrate(packet):
@@ -27,6 +27,8 @@ def migrate(packet):
         "unsupported",
     )
     timestamp(packet["exported_at"])
+    shape("id", origin)
+    require(isinstance(packet["memories"], list) and packet["memories"])
     records = []
     aliases = {}
     for m in packet["memories"]:
@@ -51,13 +53,22 @@ def migrate(packet):
         require(m["media_type"] == "text/plain" and len(m["provenance"]) == 1)
         ref = "/".join([origin, m["identifier"], m["rev"]])
         require(aliases.setdefault(m["rev"], ref) == ref)
+        require(
+            isinstance(m["provenance"], list) and isinstance(m["provenance"][0], dict)
+        )
+        require(isinstance(m["links"], list))
         actor = dict(m["provenance"][0])
         require(
             set(actor) == {"kind", "contribution", "id"}
             and actor["kind"] in ("human", "system", "agent")
+            and isinstance(actor["contribution"], str)
+            and actor["contribution"]
         )
         extra = {"legacy.provenance": actor}
         if "ancestors" in m:
+            require(isinstance(m["ancestors"], list))
+            for ancestor in m["ancestors"]:
+                shape("id", ancestor)
             extra["legacy.ancestors"] = m["ancestors"]
         r = dict(
             ref=ref,

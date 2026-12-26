@@ -84,10 +84,11 @@ def envelope(h):
     require(isinstance(h["records"], list))
     require(isinstance(h["version"], str) and isinstance(h["selection"], str))
     require(isinstance(h["requires"], list) and isinstance(h["tombstones"], list))
-    require(all(h[k] == v for k, v in HEADER.items()), "unsupported")
-    shape("history", {**h, "records": []})
+    # Check closed shape and timestamps before negotiating semantic features.
+    shape("history", {**h, **HEADER, "records": []})
     if "imported_at" in h:
         timestamp(h["imported_at"])
+    require(all(h[k] == v for k, v in HEADER.items()), "unsupported")
 
 
 def partition(r):

@@ -13,7 +13,9 @@ denominators of 15. The checker compares replies. The bridge independently
 compares recovered histories to the original literal records, reversing
 legacy migration for Atlas. Each distinct input is exported once per route
 and reopened for each request in a fresh interpreter. The child receives
-only the artifact path, route and local request. It imports before reading
+only the artifact path, route and local request. It runs in a temporary
+directory containing the production package and receiver entry point,
+without examples, gate inputs, parent working directory or PYTHONPATH. It imports before reading
 the request and returns its recovered history for the parent to check.
 
 Additional tests cover schema and graph errors, two independently predicted

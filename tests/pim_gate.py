@@ -1,6 +1,7 @@
 """Vocabulary translation only. The receiver runs production import and replay."""
 
 import argparse
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -51,7 +52,8 @@ def request(item, via, root, cache):
             export(history, via, path)
             cache[key] = path
         proc = subprocess.run(
-            [sys.executable, "-m", "tests.receive", via, str(cache[key])],
+            [sys.executable, "-E", "-s", "receive.py", via, str(cache[key])],
+            cwd=root / "receiver",
             input=dumps([q, policy]).encode(),
             capture_output=False,
             stdout=subprocess.PIPE,
@@ -69,6 +71,13 @@ if __name__ == "__main__":
     parser.add_argument("--via", choices=["json", "omp", "portable"])
     via = parser.parse_args().via
     with tempfile.TemporaryDirectory() as tmp:
+        if via:
+            # Give the receiver only production code and its small entry point.
+            receiver = Path(tmp) / "receiver"
+            shutil.copytree(
+                "pim", receiver / "pim", ignore=shutil.ignore_patterns("__pycache__")
+            )
+            shutil.copyfile("tests/receive.py", receiver / "receive.py")
         cache = {}
         count = 0
         for line in sys.stdin.buffer:

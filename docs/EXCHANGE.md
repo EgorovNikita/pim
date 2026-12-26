@@ -77,7 +77,7 @@ is `0dafd3a3548b1544384fe0dd388180f2ead35e0e7e86be3fae08ca22d30416be`.
 ## Legacy migration
 
 Run `python -m pim migrate inline.json migrated.json` only for Atlas
-x_decision 0.1 inline copy histories. The origin, identifier and unique
+x_decision 0.1 nonempty inline copy histories. The origin, identifier and unique
 revision alias form the ref. Preserve text/plain prose, one contributor,
 supported_by and pinned links. Store the original export instant,
 contributor attributes and optional ancestors in legacy.* metadata.

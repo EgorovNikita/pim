@@ -6,6 +6,7 @@ from jsonschema import Draft202012Validator
 
 from pim.core import HEADER, ROOT, SCHEMA, Fault, dumps, loads, shape, validate
 from pim.exchange import read
+from pim.legacy import migrate
 from pim.reader import replay
 
 
@@ -43,6 +44,32 @@ class ReaderTests(unittest.TestCase):
         ):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 loads(bad)
+
+    def test_envelope_precedence(self):
+        for attrs in [
+            dict(version="2", imported_at="bad"),
+            dict(selection="snapshot", extra=True),
+        ]:
+            packet = dict(self.h, **attrs)
+            self.assertEqual(replay(packet, self.q, self.local)["status"], "invalid")
+            self.assertEqual(replay(packet, self.q)["status"], "unreviewed")
+        self.assertEqual(
+            replay(dict(self.h, version="2"), self.q, self.local)["status"],
+            "unsupported",
+        )
+
+    def test_legacy_rejects_lost_origin_and_non_arrays(self):
+        packet = loads(Path("tests/gates/vectors.jsonl").read_bytes().splitlines()[0])[
+            "input"
+        ]["packet"]
+        for updates in (
+            dict(memories={}),
+            dict(memories=""),
+            dict(memories=[]),
+            dict(origin="bad/store"),
+        ):
+            with self.subTest(updates=updates), self.assertRaises(Fault):
+                migrate(dict(packet, **updates))
 
     def test_record_errors(self):
         for fields in [
