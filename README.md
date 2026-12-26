@@ -75,6 +75,43 @@ For the other carriers, replace both occurrences of `omp` with `json` (file) or 
 
 **Trust boundary.** Whole-history exports contain all scopes in plaintext. Send them only to a receiver authorized to hold the complete history. The demo policy is synthetic. PIM does not authenticate callers or operate a permission service.
 
+## Check a shared dependency
+
+The optional [compatibility profiles](docs/COMPAT.md) cover a single chain
+and a local directed acyclic graph. In [Press](examples/press.json), layout
+needs fonts 7 and preflight accepts fonts 6. The installed version is 6.
+A temporary exception covers layout. Its withdrawal takes effect at tick
+10 but is recorded at tick 14.
+
+With the dependencies above installed, run this from a checkout. To install
+the package for use elsewhere, run `python -m pip install .` first.
+Choose an unused filename on a local filesystem with hard links.
+
+```sh
+python -c "from pathlib import Path; from pim import compat; compat.export(compat.loads(Path('examples/press.json').read_bytes()), Path('press.core.json'))"
+```
+
+In a new Python process, read the file once and apply the local policy
+afresh for each request.
+
+```python
+from pathlib import Path
+from pim import compat
+
+history = compat.receive(Path("press.core.json"))
+for tick, hidden in [(13, []), (14, []), (14, ["ticket-9"]), (14, [])]:
+    query = dict(qid="print", root="press", project="folio", as_of=12,
+                 known_at=tick, local=dict(reviewed=True, hidden=hidden))
+    print(compat.decide(history, query))
+```
+
+Expect `allow`, `block`, `denied`, `block`. Both branches cite the shared
+installation only once. Denial includes no citations. Only a trusted holder
+may open the file. Give a separate reader only the packet returned by
+`compat.prepare(history, query)` for that request. It can call
+`compat.answer(packet)`. Run the focused checks with
+`python -m unittest tests.test_compat`.
+
 ## Evaluate the specification
 
 The [public conformance cases](tests/gates/README.md) exercise 20 Atlas and 36 Beacon replies in a shuffled run. The [verification map](docs/VERIFICATION.md) separates the checks on transferred histories, exact answers and finite projections. The [head-selection theorem](docs/HEAD.md) and [replay model](docs/REPLAY.md) state their assumptions. The Python reader is compared with the model on exercised inputs.

@@ -1,0 +1,15 @@
+{
+  "protocol": "depgraph/1.0.0",
+  "facts": [
+    {"id":"compose","kind":"requires","parent":"press","child":"layout","minimum":2,"project":"*","since":0,"seen":0,"source":"manual-A"},
+    {"id":"inspect","kind":"requires","parent":"press","child":"preflight","minimum":1,"project":"*","since":0,"seen":0,"source":"manual-B"},
+    {"id":"print","kind":"requires","parent":"layout","child":"fonts","minimum":7,"project":"*","since":0,"seen":0,"source":"manual-C"},
+    {"id":"check","kind":"requires","parent":"preflight","child":"fonts","minimum":6,"project":"*","since":0,"seen":0,"source":"manual-D"},
+    {"id":"host","kind":"version","component":"press","version":1,"project":"folio","since":1,"seen":1,"source":"scan-1"},
+    {"id":"page","kind":"version","component":"layout","version":2,"project":"folio","since":1,"seen":1,"source":"scan-2"},
+    {"id":"lint","kind":"version","component":"preflight","version":1,"project":"folio","since":1,"seen":1,"source":"scan-3"},
+    {"id":"type","kind":"version","component":"fonts","version":6,"project":"folio","since":1,"seen":1,"source":"scan-4"},
+    {"id":"permit","kind":"waiver","rule":"print","accept":6,"until":20,"project":"folio","since":8,"seen":5,"source":"ticket-8"},
+    {"id":"cancel","kind":"revoke","waiver":"permit","project":"folio","since":10,"seen":14,"source":"ticket-9"}
+  ]
+}

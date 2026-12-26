@@ -295,3 +295,13 @@ runs use `python -I -B conformance/chains.py --repo . --save out` with an
 unused directory. These tests exercise direct adapters and fresh CLI
 processes. They make no claim about third-party converters or all possible
 inputs.
+
+## Dependency profiles
+
+The existing Verify job runs [the profile tests](../tests/test_compat.py)
+through unittest discovery. Run `python -m unittest tests.test_compat -v`
+for this subset alone. The tests cover exact citations and denials,
+two independent time cuts, shared children and the native Core mapping.
+They also check publication failures, damaged artifacts, a fresh receiver
+and separate one-packet readers. These checks exercise the
+[profile contract](COMPAT.md) independently of the Lean replay results.
