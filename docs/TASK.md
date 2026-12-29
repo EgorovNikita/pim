@@ -174,6 +174,56 @@ and a complete journal across restarts, and keep inputs stable during
 each read. An older valid file together with its old pin cannot identify
 a newer publication.
 
+### Give a reader the facts
+
+For `taskstate/1.1.0`, call `continuation.facts` in the trusted host. Each
+call reopens the file, checks the external pin and applies the same current
+request checks as `read`. The result contains only existing cards with
+their sources. Keep the path, pin, hidden keys, journal and deterministic
+answer local. This call is unmetered. Budget any downstream message
+separately.
+
+* Stop on `ValueError` (including an unsupported profile) or `None`
+  (denied). Never retry with an earlier revision.
+* `[]` means an authorized cut with no known effective card.
+* Otherwise the list contains the greatest eligible revision. With
+  `full=True` it contains all eligible, disclosed cards in ascending
+  revision order, including identical replays. A hidden source key
+  matching any string value on the winning card denies both modes.
+  The same exact match on an older card excludes that card. Names
+  are opaque. The host must prevent secrets embedded inside longer names.
+
+Try this with the deployment example. At tick 4 Bob's card is known but
+has yet to take effect. At tick 7 the reader sees the new owner even
+when the journal still needs reconciliation.
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from pim import continuation, task
+from pim.continuation_demo import example
+
+h = dict(example(), profile=task.CARDS_11)
+q = dict(scope=h["scope"], as_of=4, known_at=4)
+p = dict(actor="bob", read=True, act=True, hidden=[], now=7, until=9)
+with TemporaryDirectory() as work:
+    path = Path(work) / "history.json"
+    pin = task.export(h, path)
+    assert continuation.facts(path, pin, q, p, {})[0]["owner"] == "ada"
+    q.update(as_of=7, known_at=7)
+    journal = {"green": "pending"}
+    cards = continuation.facts(path, pin, q, p, journal)
+    assert cards == [h["records"][1]]
+    assert continuation.read(path, pin, q, p, journal)["next"] == "reconcile"
+    p.update(hidden=["permit.green"])
+    assert continuation.facts(path, pin, q, p, journal, full=True) is None
+```
+
+Run `python -B -m unittest tests.test_facts` for a fresh-process read,
+revocation and checks against a reordered or edited publication. The
+pin covers the original record order, even when two reads would return
+identical cards. These tests do not extend any prior formal proof.
+
 ### Publication checks
 
 Use a private, stable local directory with hard links and accurate link
