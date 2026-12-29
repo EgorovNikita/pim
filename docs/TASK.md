@@ -224,6 +224,10 @@ revocation and checks against a reordered or edited publication. The
 pin covers the original record order, even when two reads would return
 identical cards. These tests do not extend any prior formal proof.
 
+For a separate check of a passing test and independent review against
+a clean Git version, see [development evidence](BASIS.md). This optional
+reader uses the same winning card and preserves the task answer.
+
 ### Publication checks
 
 Use a private, stable local directory with hard links and accurate link

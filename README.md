@@ -39,6 +39,18 @@ at 8 calls for reconciliation. With `--deny` all three receiving reads
 stop without revealing a source. See [the pinned reader](docs/TASK.md#return-in-a-new-process)
 for the code and the publication checks.
 
+### Can I reuse the review?
+
+Run `python -B -m pim.basis_demo` after setup. In this synthetic example
+the decision still says **prepare** when the commit changes. The separate
+step moves from **stage** to **test**, then **review** after a passing
+retest, and back to **stage** after independent review. An uncommitted
+edit gives **stop** even at the same commit.
+
+The [development evidence reader](docs/BASIS.md) compares pinned assertions
+to the visible card and the checkout reported by a trusted host. The host
+must establish issuer identity and freshness. No result authorizes a write.
+
 ## One decision, two clocks
 
 In the synthetic [Atlas project](examples/atlas.json), a team changes its search engine on October 10 and records the change on October 12. Ask which decision applied on October 11.
