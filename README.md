@@ -6,6 +6,25 @@ PIM is a working specification and a local Python reference implementation for e
 
 [Run the demo](#run-the-demo) · [Core and Decision Memory 0.1](docs/SPEC.md) · [JSON Schema](pim/schema.json) · [Verification](docs/VERIFICATION.md) · [Cite PIM](CITATION.cff)
 
+## Resume a task
+
+Can the current owner prepare a deployment after a delayed execution report?
+After the [setup](#run-the-demo), change the knowledge tick while keeping
+the effective date fixed at tick 2.
+
+```sh
+python -B -m pim.task_demo --known-at 3
+python -B -m pim.task_demo --known-at 5
+python -B -m pim.task_demo --actor bob
+python -B -m pim.task_demo --deny
+```
+
+The first two runs reopen an exported file in a new process. The first
+returns **prepare** with approval (341 input bytes). The second returns
+**stop** with receipt (339 bytes). Changing owner or withdrawing access
+also stops preparation. These are local synthetic reads. See
+[Task Memory](docs/TASK.md) for evidence, budget accounting, API and tests.
+
 ## One decision, two clocks
 
 In the synthetic [Atlas project](examples/atlas.json), a team changes its search engine on October 10 and records the change on October 12. Ask which decision applied on October 11.
