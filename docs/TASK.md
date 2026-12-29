@@ -45,7 +45,12 @@ replacement. Competing branches, dangling references and reopening a closed
 goal are invalid. Execution and cancellation retain the named owner's
 identity. A different goal may supersede the task focus. A new accepted
 revision alone does not certify execution. Evidence includes all transitive
-links from the chosen state, including superseded decisions.
+links from the chosen state, including superseded decisions. Before a final
+execution receipt, any visible observation with value observed about a
+decision or replacement for that goal is also required. This includes
+an earlier owner’s decision after a handover. The observation triggers
+reconcile unless the current journal confirms completion. An observation
+of a fact alone cannot attest an effect.
 
 ## Storage and requests
 

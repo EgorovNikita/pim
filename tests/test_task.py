@@ -105,6 +105,29 @@ class Tasks(unittest.TestCase):
         self.p["hidden"] = []
         self.assertEqual(self.ask()["stage"], "cancelled")
 
+    def test_evidence_before_receipt(self):
+        self.h = linked()
+        self.q.update(as_of=8, known_at=7)
+        self.p["actor"] = "bob"
+        a = self.ask()
+        self.assertEqual((a["stage"], a["next"]), ("approved", "reconcile"))
+        self.assertIn("src.o", a["sources"])
+        self.assertEqual(self.ask(journal={"ship": "done"})["next"], "stop")
+        self.p["hidden"] = ["src.o"]
+        self.assertEqual(self.ask()["stage"], "denied")
+        self.assertEqual(self.ask(detail=6)["sources"], [])
+        self.p["hidden"] = []
+        self.q["known_at"] = 6
+        self.assertEqual(self.ask()["next"], "prepare")
+        self.q["known_at"] = 8
+        self.assertEqual(self.ask()["next"], "stop")
+        # A late observation of an older acceptance still concerns this goal.
+        self.h["records"].pop()
+        self.h["records"][-1]["about"] = "d"
+        self.assertEqual(self.ask()["next"], "reconcile")
+        self.h["records"][-1]["about"] = "f"
+        self.assertEqual(self.ask()["next"], "prepare")
+
     def test_closed_intake(self):
         for change in (dict(rev=True), dict(seen=2**53), dict(source=""),
                        dict(extra=False), dict(stage="closed"), dict(since=3.0)):

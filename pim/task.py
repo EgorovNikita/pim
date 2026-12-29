@@ -148,7 +148,7 @@ def _select(history, effective, known):
     visible = sorted((r for r in rows if r["since"] <= effective and r["seen"] <= known),
                      key=lambda r: r["rev"], reverse=True)
     if history["profile"] == CARDS:
-        return (visible[0], [visible[0]]) if visible else (None, [])
+        return (visible[0], [visible[0]], False) if visible else (None, [], False)
     index = {r["id"]: r for r in visible}
     for r in visible:
         if r["kind"] not in STATE:
@@ -158,7 +158,15 @@ def _select(history, effective, known):
             for x in visible
         ):
             continue
-        evidence, pending = {}, [r]
+        # An observation of a decision's effect can precede its final receipt.
+        # The business key survives reassignment and replacement.
+        unresolved = [
+            x for x in visible
+            if r["kind"] != "execution" and x["kind"] == "observation"
+            and x["goal"] == r["goal"] and x["value"] == "observed"
+            and index[x["about"]]["kind"] in ("decision", "replacement")
+        ]
+        evidence, pending = {}, [*unresolved, r]
         while pending:
             item = pending.pop()
             if item["id"] not in evidence:
@@ -166,8 +174,8 @@ def _select(history, effective, known):
                 pending.extend(index[item[k]] for k in LINKS[item["kind"]])
         card = {k: r[k] for k in CARD - {"stage"}}
         card["stage"] = STATE[r["kind"]]
-        return card, list(evidence.values())
-    return None, []
+        return card, list(evidence.values()), bool(unresolved)
+    return None, [], False
 
 
 def prepare(history, query, policy, journal, *, detail=None):
@@ -195,7 +203,7 @@ def prepare(history, query, policy, journal, *, detail=None):
     denied = {"stage": "denied"}
     if not policy["read"] or query["scope"] != history["scope"]:
         return denied
-    card, rows = _select(history, query["as_of"], query["known_at"])
+    card, rows, unresolved = _select(history, query["as_of"], query["known_at"])
     if detail is not None and (not card or card["rev"] != detail):
         return denied
     if not card:
@@ -205,7 +213,8 @@ def prepare(history, query, policy, journal, *, detail=None):
         return denied
     if detail is not None:
         return {"records": [r.copy() for r in rows]}
-    return dict(card=card.copy(), sources=keys, outcome=journal.get(card["goal"]),
+    outcome = journal.get(card["goal"], "pending" if unresolved else None)
+    return dict(card=card.copy(), sources=keys, outcome=outcome,
                 assigned=card["owner"] == policy["actor"],
                 permitted=policy["act"] and policy["now"] < policy["until"])
 
