@@ -1,4 +1,4 @@
-"""Task Memory 1.0.0. Only the trusted holder handles the complete history."""
+"""Task Memory. Only the trusted holder handles the complete history."""
 import stat
 from hashlib import sha256
 from pathlib import Path
@@ -9,6 +9,7 @@ from .core import require
 
 PROFILE = "task.memory/1.0.0"
 CARDS = "taskstate/1.0.0"
+CARDS_11 = "taskstate/1.1.0"
 EXTENSION = "task.history.v1"
 SCOPE = {"space", "project", "task"}
 CARD = {"rev", "stage", "goal", "owner", "source", "since", "seen"}
@@ -35,13 +36,21 @@ def _scope(scope):
         name(value)
 
 
-def _card(row):
+def _card(row, *, profile=None):
     shape(row, CARD)
     for key in ("since", "seen", "rev"):
         number(row[key])
-    for key in ("goal", "source", "owner"):
+    for key in ("goal", "source"):
         name(row[key])
     require(row["stage"] in STAGES)
+    # A reader packet has no profile tag. Validate the union of card
+    # domains here and enforce the exact profile at history intake.
+    if row["owner"] is None:
+        require(profile != CARDS and row["stage"] == "proposed")
+    else:
+        name(row["owner"])
+    if profile == CARDS_11 or row["owner"] is None:
+        require(row["rev"] > 0)
 
 
 def _records(rows):
@@ -98,7 +107,7 @@ def _records(rows):
 
 def validate(history):
     shape(history, {"profile", "scope", "records"})
-    require(history["profile"] in (PROFILE, CARDS), "unsupported")
+    require(history["profile"] in (PROFILE, CARDS, CARDS_11), "unsupported")
     _scope(history["scope"])
     rows = history["records"]
     require(type(rows) is list and len(rows) <= 4096)
@@ -106,8 +115,8 @@ def validate(history):
     for r in rows:
         require(type(r) is dict)
         number(r.get("rev"))
-        if history["profile"] == CARDS:
-            _card(r)
+        if history["profile"] in (CARDS, CARDS_11):
+            _card(r, profile=history["profile"])
         require(revisions.setdefault(r["rev"], r) == r, "conflict")
     if history["profile"] == PROFILE:
         require(len(revisions) == len(rows), "conflict")
@@ -147,7 +156,7 @@ def _select(history, effective, known):
     rows = history["records"]
     visible = sorted((r for r in rows if r["since"] <= effective and r["seen"] <= known),
                      key=lambda r: r["rev"], reverse=True)
-    if history["profile"] == CARDS:
+    if history["profile"] in (CARDS, CARDS_11):
         return (visible[0], [visible[0]], False) if visible else (None, [], False)
     index = {r["id"]: r for r in visible}
     for r in visible:

@@ -25,6 +25,20 @@ returns **prepare** with approval (341 input bytes). The second returns
 also stops preparation. These are local synthetic reads. See
 [Task Memory](docs/TASK.md) for evidence, budget accounting, API and tests.
 
+To see a late cancellation followed by a change of owner, run
+
+```sh
+python -B -m pim.continuation_demo
+python -B -m pim.continuation_demo --deny
+```
+
+Ada can prepare the blue deployment at tick 4. In a new process Bob
+sees the late withdrawal `withdraw.blue` at 5. Only at 7 does the
+previously announced `permit.green` take effect. An uncertain outcome
+at 8 calls for reconciliation. With `--deny` all three receiving reads
+stop without revealing a source. See [the pinned reader](docs/TASK.md#return-in-a-new-process)
+for the code and the publication checks.
+
 ## One decision, two clocks
 
 In the synthetic [Atlas project](examples/atlas.json), a team changes its search engine on October 10 and records the change on October 12. Ask which decision applied on October 11.

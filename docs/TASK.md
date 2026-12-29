@@ -1,6 +1,6 @@
 # What can the next owner safely prepare?
 
-Task Memory 1.0.0 is a local, opt-in Core extension. Try the
+Task Memory is a local, opt-in Core extension. Try the
 [demo](../README.md#resume-a-task) or inspect the linked example in
 [the tests](../tests/test_task.py). The compact and linked formats answer
 one question about a task at two cutoffs. No reader grants permission to
@@ -11,8 +11,10 @@ commit a change.
 Use one ordered history per exact (space, project, task). Write exactly
 `profile`, `scope` (an object with those three keys) and `records` (an array
 of 0 to 4096 entries). Scope values, identifiers, sources, owners and values
-are nonempty ASCII names matching `[A-Za-z0-9._-]{1,96}`. Use integer ticks
-and revisions from 0 to 9007199254740991 inclusive, without coercion.
+are nonempty ASCII names matching `[A-Za-z0-9._-]{1,96}` except for the
+unassigned proposal below. Use integer ticks and revisions from 0 to
+9007199254740991 inclusive, without coercion. Revision 0 is reserved
+in taskstate/1.1.0.
 All fields listed are mandatory. Unknown keys and profile versions fail.
 See [Core](SPEC.md) for UTF-8, numeric and duplicate key rules.
 
@@ -22,6 +24,11 @@ See [Core](SPEC.md) for UTF-8, numeric and duplicate key rules.
   is harmless. Stages are proposed, approved, executed and cancelled.
   The named owner of a proposal has no authority from that proposal.
   The holder is responsible for a truthful snapshot and durable effect journal.
+* **taskstate/1.1.0** (`task.CARDS_11`) uses the same fields with positive
+  revisions and allows `owner: null` only for `proposed`. The owner key
+  remains mandatory. An unassigned proposal has no actor and cannot
+  authorize preparation. Named proposals remain valid. Choose this profile
+  explicitly before export. Older readers reject the unknown version.
 * **task.memory/1.0.0** represents evidence explicitly. Every record has
   id, kind, rev, goal, source, since and seen. IDs, sources and revisions
   are each unique in the task. Revisions may have gaps. All links point
@@ -110,6 +117,86 @@ transmission. Reader code, policy evaluation, host storage and local
 answer rendering are outside this meter. No tokenizer or model is used.
 The compact answer suffices only for this decision and citations.
 Use a new authorized detail read for record bodies.
+
+## Return in a new process
+
+Run `python -B -m pim.continuation_demo` after [setup](../README.md#run-the-demo).
+The [producer](../pim/continuation_demo.py) first publishes revisions 1 and
+3. Revision 3 was announced at tick 3 for tick 7. A cancellation effective
+at tick 2 arrives at 5. The producer publishes the complete updated history
+to a fresh file and passes the location and pin to a new Python process.
+The child supplies its own policy and journal. Inspect `answer.sources`
+as well as `answer.next` in the four output lines.
+
+| Tick | Actor | Revision | Source | Next |
+|---|---|---|---|---|
+| 4 | ada | 1 | permit.blue | prepare |
+| 5 | bob | 2 | withdraw.blue | stop |
+| 7 | bob | 3 | permit.green | prepare |
+| 8 | bob | 3 | permit.green | reconcile |
+
+Try `--actor ada` to keep the original actor. The new approval at 7
+belongs to Bob. Try `--deny` to revoke reading in the child.
+
+For your own data, keep the current path and independent pin with a
+trusted holder. A minimal receiving function is
+
+```python
+from pathlib import Path
+from pim import continuation
+
+def resume(path, pin, scope, policy, journal):
+    tick = policy["now"]
+    query = dict(scope=scope, as_of=tick, known_at=tick)
+    try:
+        view = continuation.read(Path(path), pin, query, policy, journal)
+    except ValueError:
+        return "invalid", []  # stop and check the carrier, pin and request
+    return view["next"], view["sources"]
+```
+
+`continuation.read` reopens any of these profiles through `task.receive`
+on every call, including `detail=rev`. It applies `task.prepare` with
+fresh local inputs and returns the ordinary answer or authorized
+`{"records": [...]}`. Check for a denial before using detail records.
+Read permission controls disclosure. Action permission requires both
+`act` and `now < until`. The two independent cutoffs can refer to the past
+but neither may exceed `now`. Invalid inputs and unavailable files
+raise `ValueError`. A historical answer describes that cut only.
+
+For a bounded exchange create a local `meter = task.Session(1024)` once
+and pass `session=meter` on every call, including details. A `missing`
+marker cannot justify preparation. Carrier and cutoff checks occur before
+the session receives a request. Without a session the read is local and
+unmetered. The carrier contains no session, subscriptions or permissions.
+The host must preserve any outstanding budget, supply a current pin
+and a complete journal across restarts, and keep inputs stable during
+each read. An older valid file together with its old pin cannot identify
+a newer publication.
+
+### Publication checks
+
+Use a private, stable local directory with hard links and accurate link
+counts. The JSON writer validates a staged readback before publishing
+with a single no-overwrite hard link. Two writers may compete for a new
+filename. During staging the final name is absent. While both names
+exist `task.receive` refuses the file. After cleanup the winner has one
+name. There is no fallback copy into the destination.
+
+An occupied name or invalid stage can raise `ValueError`. A losing link
+or a filesystem failure can raise `OSError`. If completion is uncertain,
+compare the destination with the independently retained
+`task.identity(history)` via `task.receive` before deciding how to
+recover. Never overwrite or remove a competing result. This protocol
+does not cover hostile path replacement, crash durability or effect
+deduplication at a separate service.
+
+Run `python -B -m unittest -v tests.test_continuation tests.test_task_publication`.
+The tests compare canonical typed histories in fresh processes, change
+cutoffs and permissions, remove linked evidence and reseal altered
+sources. The publication tests synchronize two writers at the real
+filesystem link, inspect intermediate states and inject failures before
+and after publication.
 
 ## Checks and boundaries
 
