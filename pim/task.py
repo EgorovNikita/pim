@@ -152,6 +152,17 @@ def receive(path: Path, pin: str):
         raise ValueError("invalid") from None
 
 
+def migrate_cards(path: Path, pin: str, target: str):
+    """Reopen a trusted publication and change only the card profile on the overlap."""
+    history = receive(path, pin)
+    require(type(target) is str and
+            (history["profile"], target) in ((CARDS, CARDS_11), (CARDS_11, CARDS)),
+            "unsupported")
+    migrated = dict(history, profile=target)
+    validate(migrated)
+    return migrated
+
+
 def _select(history, effective, known):
     rows = history["records"]
     visible = sorted((r for r in rows if r["since"] <= effective and r["seen"] <= known),
@@ -217,11 +228,14 @@ def prepare(history, query, policy, journal, *, detail=None):
         return denied
     if not card:
         return {"stage": "unknown"}
-    keys = sorted({r["source"] for r in rows})
-    if not set(keys).isdisjoint(policy["hidden"]):
+    # A withheld source key may recur as a name elsewhere in the proof.
+    # Check after selection so denial never promotes an older revision.
+    hidden = set(policy["hidden"])
+    if any(not hidden.isdisjoint(r.values()) for r in rows):
         return denied
     if detail is not None:
         return {"records": [r.copy() for r in rows]}
+    keys = sorted({r["source"] for r in rows})
     outcome = journal.get(card["goal"], "pending" if unresolved else None)
     return dict(card=card.copy(), sources=keys, outcome=outcome,
                 assigned=card["owner"] == policy["actor"],

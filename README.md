@@ -6,6 +6,9 @@ PIM is a working specification and a local Python reference implementation for e
 
 [Run the demo](#run-the-demo) · [Core and Decision Memory 0.1](docs/SPEC.md) · [JSON Schema](pim/schema.json) · [Verification](docs/VERIFICATION.md) · [Cite PIM](CITATION.cff)
 
+See [Portability and migration](docs/PORTABILITY.md) for a local compatibility test,
+profile limits and the decision on PIM 1.0.
+
 ## Resume a task
 
 Can the current owner prepare a deployment after a delayed execution report?

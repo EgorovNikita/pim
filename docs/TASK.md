@@ -59,6 +59,9 @@ an earlier owner’s decision after a handover. The observation triggers
 reconcile unless the current journal confirms completion. An observation
 of a fact alone cannot attest an effect.
 
+See [Portability](PORTABILITY.md) for the explicit conversion between the two
+card profiles on their shared domain.
+
 ## Storage and requests
 
 `pim.task.export(history, path)` publishes a fresh Core 0.1 JSON file using
@@ -98,7 +101,13 @@ mapping goal to pending or done. Never accept these from an untrusted
 requester. Reauthorize even historical queries and detail reads.
 `prepare` selects the greatest state revision with since ≤ as_of and
 seen ≤ known_at. A scope mismatch, stale detail revision, missing read
-permission or hidden required support yields an empty denial. There is
+permission or hidden required support yields an empty denial. This includes
+an exact match of a hidden key to any string value on the selected row or
+a required support row. For example, a former source key can be reused
+as an owner. Earlier ordinary and detail reads checked only source fields,
+which could expose the withheld key. The gate now denies the whole packet
+even for an incidental match. Use separate namespaces and keep secrets
+out of names. The gate does no substring or semantic matching. There is
 no history search, arbitrary link traversal, prior response cache or
 fallback. No authorized state gives unknown and wait. `answer` sees only
 the gate packet. Pending takes priority and returns reconcile. Done,
